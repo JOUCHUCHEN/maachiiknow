@@ -1,983 +1,1074 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import { Volume2, Sparkles, Trophy, ArrowLeft, RotateCcw, CheckCircle2, HelpCircle, FlaskConical, Delete } from 'lucide-react';
 
-// ==========================================
-// 1. 遊戲資料定義 (Colors, Recipes & Toys)
-// ==========================================
 const COLORS = [
-  { id: 'yellow', name: 'yellow', zh: '黃色', hex: '#FACC15', border: '#CA8A04', textDark: true },
-  { id: 'pink',   name: 'pink',   zh: '粉紅色', hex: '#F472B6', border: '#DB2777', textDark: false },
-  { id: 'red',    name: 'red',    zh: '紅色', hex: '#EF4444', border: '#B91C1C', textDark: false },
-  { id: 'green',  name: 'green',  zh: '綠色', hex: '#22C55E', border: '#15803D', textDark: false },
-  { id: 'blue',   name: 'blue',   zh: '藍色', hex: '#3B82F6', border: '#1D4ED8', textDark: false },
-  { id: 'purple', name: 'purple', zh: '紫色', hex: '#A855F7', border: '#7E22CE', textDark: false },
-  { id: 'orange', name: 'orange', zh: '橘色', hex: '#F97316', border: '#C2410C', textDark: false }
+  { id: 'yellow', name: 'yellow', zh: '黃色', hex: '#FACC15', textDark: true, border: '#EAB308' },
+  { id: 'pink', name: 'pink', zh: '粉紅色', hex: '#F472B6', textDark: false, border: '#EC4899' },
+  { id: 'red', name: 'red', zh: '紅色', hex: '#EF4444', textDark: false, border: '#DC2626' },
+  { id: 'green', name: 'green', zh: '綠色', hex: '#22C55E', textDark: false, border: '#16A34A' },
+  { id: 'blue', name: 'blue', zh: '藍色', hex: '#3B82F6', textDark: false, border: '#2563EB' },
+  { id: 'purple', name: 'purple', zh: '紫色', hex: '#A855F7', textDark: false, border: '#9333EA' },
+  { id: 'orange', name: 'orange', zh: '橙色', hex: '#F97316', textDark: false, border: '#EA580C' },
+];
+
+const PRIMARY_COLORS = [
+  { id: 'red', name: 'red', zh: '紅色', hex: '#EF4444' },
+  { id: 'yellow', name: 'yellow', zh: '黃色', hex: '#FACC15' },
+  { id: 'blue', name: 'blue', zh: '藍色', hex: '#3B82F6' },
 ];
 
 const MIX_RECIPES = [
-  { c1: 'red',    c2: 'yellow', result: 'orange' },
-  { c1: 'blue',   c2: 'yellow', result: 'green'  },
-  { c1: 'red',    c2: 'blue',   result: 'purple' },
-  { c1: 'yellow', c2: 'red',    result: 'orange' },
-  { c1: 'yellow', c2: 'blue',   result: 'green'  },
-  { c1: 'blue',   c2: 'red',    result: 'purple' }
+  { pair: ['red', 'yellow'], result: 'orange', zh: '橙色', hex: '#F97316' },
+  { pair: ['yellow', 'blue'], result: 'green', zh: '綠色', hex: '#22C55E' },
+  { pair: ['red', 'blue'], result: 'purple', zh: '紫色', hex: '#A855F7' },
 ];
 
+const TOYS = [
+  { id: 'yo-yo', name: 'yo-yo', zh: '溜溜球' },
+  { id: 'ball', name: 'ball', zh: '球' },
+  { id: 'doll', name: 'doll', zh: '洋娃娃' },
+  { id: 'car', name: 'car', zh: '汽車' },
+  { id: 'kite', name: 'kite', zh: '風箏' },
+  { id: 'robot', name: 'robot', zh: '機器人' },
+];
+
+const shuffleArray = (arr) => {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+};
+
 // 動態著色玩具 SVG 元件
-const ToyIllustration = ({ toyId, hex, stroke }) => {
+const ToyIllustration = ({ toyId, colorHex }) => {
+  const fill = colorHex || '#3B82F6';
   switch (toyId) {
     case 'yo-yo':
       return (
-        <svg viewBox="0 0 120 120" className="w-32 h-32 sm:w-40 sm:h-40 drop-shadow-md">
-          <path d="M60 10 Q 90 25, 75 45 T 60 65" fill="none" stroke="#94A3B8" strokeWidth="4" strokeLinecap="round" strokeDasharray="4 2" />
-          <circle cx="60" cy="75" r="35" fill={hex} stroke={stroke} strokeWidth="5" />
-          <circle cx="60" cy="75" r="22" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="4" />
-          <circle cx="60" cy="75" r="8" fill="#FFFFFF" stroke={stroke} strokeWidth="3" />
-          <path d="M40 55 A 28 28 0 0 1 70 50" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="4" strokeLinecap="round" />
+        <svg viewBox="0 0 120 120" className="w-36 h-36 mx-auto drop-shadow-md">
+          <path d="M60 12 Q85 28 70 48" fill="none" stroke="#94A3B8" strokeWidth="4" strokeLinecap="round" />
+          <circle cx="60" cy="12" r="5" fill="none" stroke="#94A3B8" strokeWidth="3" />
+          <circle cx="60" cy="72" r="36" fill={fill} stroke="#1E293B" strokeWidth="4" />
+          <circle cx="60" cy="72" r="22" fill="#FFFFFF" fillOpacity="0.35" />
+          <circle cx="60" cy="72" r="9" fill="#1E293B" />
         </svg>
       );
     case 'ball':
       return (
-        <svg viewBox="0 0 120 120" className="w-32 h-32 sm:w-40 sm:h-40 drop-shadow-md">
-          <circle cx="60" cy="60" r="44" fill={hex} stroke={stroke} strokeWidth="5" />
-          <path d="M25 35 Q 60 60 25 85" fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="5" strokeLinecap="round" />
-          <path d="M95 35 Q 60 60 95 85" fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="5" strokeLinecap="round" />
-          <circle cx="60" cy="60" r="12" fill="rgba(255,255,255,0.85)" stroke={stroke} strokeWidth="3" />
-          <ellipse cx="45" cy="30" rx="10" ry="5" transform="rotate(-25 45 30)" fill="rgba(255,255,255,0.6)" />
+        <svg viewBox="0 0 120 120" className="w-36 h-36 mx-auto drop-shadow-md">
+          <circle cx="60" cy="60" r="44" fill={fill} stroke="#1E293B" strokeWidth="4" />
+          <path d="M24 36 Q60 60 24 84" fill="none" stroke="#FFFFFF" strokeWidth="5" strokeOpacity="0.75" />
+          <path d="M96 36 Q60 60 96 84" fill="none" stroke="#FFFFFF" strokeWidth="5" strokeOpacity="0.75" />
+          <circle cx="44" cy="36" r="6" fill="#FFFFFF" fillOpacity="0.5" />
         </svg>
       );
     case 'doll':
       return (
-        <svg viewBox="0 0 120 120" className="w-32 h-32 sm:w-40 sm:h-40 drop-shadow-md">
-          <circle cx="35" cy="40" r="14" fill="#92400E" />
-          <circle cx="85" cy="40" r="14" fill="#92400E" />
-          <path d="M45 62 L75 62 L92 102 L28 102 Z" fill={hex} stroke={stroke} strokeWidth="4" strokeLinejoin="round" />
-          <path d="M40 82 L80 82" stroke="rgba(255,255,255,0.6)" strokeWidth="4" strokeLinecap="round" />
-          <circle cx="60" cy="42" r="22" fill="#FDE68A" stroke="#D97706" strokeWidth="3" />
-          <path d="M38 38 Q 60 15 82 38" fill="#92400E" />
-          <circle cx="52" cy="43" r="3" fill="#1E293B" />
-          <circle cx="68" cy="43" r="3" fill="#1E293B" />
-          <path d="M55 51 Q 60 56 65 51" fill="none" stroke="#EF4444" strokeWidth="2.5" strokeLinecap="round" />
-          <line x1="45" y1="68" x2="26" y2="80" stroke="#FDE68A" strokeWidth="6" strokeLinecap="round" />
-          <line x1="75" y1="68" x2="94" y2="80" stroke="#FDE68A" strokeWidth="6" strokeLinecap="round" />
-          <line x1="50" y1="102" x2="50" y2="114" stroke="#FDE68A" strokeWidth="6" strokeLinecap="round" />
-          <line x1="70" y1="102" x2="70" y2="114" stroke="#FDE68A" strokeWidth="6" strokeLinecap="round" />
+        <svg viewBox="0 0 120 120" className="w-36 h-36 mx-auto drop-shadow-md">
+          <circle cx="34" cy="40" r="12" fill="#92400E" />
+          <circle cx="86" cy="40" r="12" fill="#92400E" />
+          <path d="M42 64 L78 64 L92 104 L28 104 Z" fill={fill} stroke="#1E293B" strokeWidth="4" strokeLinejoin="round" />
+          <circle cx="60" cy="44" r="22" fill="#FDE68A" stroke="#1E293B" strokeWidth="4" />
+          <circle cx="53" cy="42" r="2.5" fill="#1E293B" />
+          <circle cx="67" cy="42" r="2.5" fill="#1E293B" />
+          <path d="M54 51 Q60 57 66 51" fill="none" stroke="#EF4444" strokeWidth="2.5" strokeLinecap="round" />
+          <rect x="46" y="104" width="8" height="10" rx="3" fill="#FDE68A" stroke="#1E293B" strokeWidth="3" />
+          <rect x="66" y="104" width="8" height="10" rx="3" fill="#FDE68A" stroke="#1E293B" strokeWidth="3" />
         </svg>
       );
     case 'car':
       return (
-        <svg viewBox="0 0 120 120" className="w-32 h-32 sm:w-40 sm:h-40 drop-shadow-md">
-          <path d="M32 58 L44 34 L76 34 L88 58 Z" fill={hex} stroke={stroke} strokeWidth="4" strokeLinejoin="round" />
-          <rect x="16" y="56" width="88" height="28" rx="12" fill={hex} stroke={stroke} strokeWidth="4" />
-          <path d="M47 39 L58 39 L58 55 L38 55 Z" fill="#E0F2FE" stroke={stroke} strokeWidth="2" />
-          <path d="M62 39 L73 39 L82 55 L62 55 Z" fill="#E0F2FE" stroke={stroke} strokeWidth="2" />
-          <circle cx="36" cy="84" r="13" fill="#334155" stroke="#0F172A" strokeWidth="3" />
-          <circle cx="36" cy="84" r="5" fill="#CBD5E1" />
-          <circle cx="84" cy="84" r="13" fill="#334155" stroke="#0F172A" strokeWidth="3" />
-          <circle cx="84" cy="84" r="5" fill="#CBD5E1" />
-          <circle cx="98" cy="68" r="4" fill="#FEF08A" />
+        <svg viewBox="0 0 120 120" className="w-36 h-36 mx-auto drop-shadow-md">
+          <path d="M30 62 L42 38 L78 38 L90 62 Z" fill={fill} stroke="#1E293B" strokeWidth="4" strokeLinejoin="round" />
+          <rect x="16" y="60" width="88" height="26" rx="10" fill={fill} stroke="#1E293B" strokeWidth="4" />
+          <polygon points="45,42 58,42 58,58 35,58" fill="#E0F2FE" />
+          <polygon points="62,42 75,42 85,58 62,58" fill="#E0F2FE" />
+          <circle cx="36" cy="88" r="12" fill="#1E293B" />
+          <circle cx="36" cy="88" r="5" fill="#CBD5E1" />
+          <circle cx="84" cy="88" r="12" fill="#1E293B" />
+          <circle cx="84" cy="88" r="5" fill="#CBD5E1" />
         </svg>
       );
     case 'kite':
       return (
-        <svg viewBox="0 0 120 120" className="w-32 h-32 sm:w-40 sm:h-40 drop-shadow-md">
-          <path d="M60 85 Q 45 100 65 108 T 50 118" fill="none" stroke={stroke} strokeWidth="3" strokeLinecap="round" />
-          <polygon points="48,96 56,93 52,102" fill={hex} />
-          <polygon points="64,104 72,101 68,110" fill={hex} />
-          <polygon points="60,12 95,48 60,86 25,48" fill={hex} stroke={stroke} strokeWidth="4" strokeLinejoin="round" />
-          <polygon points="60,12 95,48 60,48" fill="rgba(255,255,255,0.25)" />
-          <line x1="60" y1="12" x2="60" y2="86" stroke="rgba(255,255,255,0.8)" strokeWidth="3" />
-          <line x1="25" y1="48" x2="95" y2="48" stroke="rgba(255,255,255,0.8)" strokeWidth="3" />
+        <svg viewBox="0 0 120 120" className="w-36 h-36 mx-auto drop-shadow-md">
+          <polygon points="60,14 96,50 60,92 24,50" fill={fill} stroke="#1E293B" strokeWidth="4" strokeLinejoin="round" />
+          <line x1="60" y1="14" x2="60" y2="92" stroke="#1E293B" strokeWidth="2.5" />
+          <line x1="24" y1="50" x2="96" y2="50" stroke="#1E293B" strokeWidth="2.5" />
+          <path d="M60 92 Q48 104 64 112" fill="none" stroke="#EF4444" strokeWidth="3.5" strokeLinecap="round" />
         </svg>
       );
     case 'robot':
     default:
       return (
-        <svg viewBox="0 0 120 120" className="w-32 h-32 sm:w-40 sm:h-40 drop-shadow-md">
-          <line x1="60" y1="12" x2="60" y2="24" stroke="#64748B" strokeWidth="4" />
+        <svg viewBox="0 0 120 120" className="w-36 h-36 mx-auto drop-shadow-md">
+          <line x1="60" y1="10" x2="60" y2="24" stroke="#1E293B" strokeWidth="4" />
           <circle cx="60" cy="10" r="5" fill="#EF4444" />
-          <rect x="38" y="24" width="44" height="30" rx="8" fill={hex} stroke={stroke} strokeWidth="4" />
-          <circle cx="50" cy="38" r="5" fill="#FEF08A" stroke="#1E293B" strokeWidth="2" />
-          <circle cx="70" cy="38" r="5" fill="#FEF08A" stroke="#1E293B" strokeWidth="2" />
-          <rect x="48" y="46" width="24" height="4" rx="2" fill="#FFFFFF" />
-          <rect x="32" y="58" width="56" height="38" rx="8" fill={hex} stroke={stroke} strokeWidth="4" />
-          <rect x="44" y="66" width="32" height="20" rx="4" fill="rgba(255,255,255,0.85)" stroke={stroke} strokeWidth="2" />
-          <circle cx="52" cy="76" r="3" fill="#EF4444" />
-          <circle cx="60" cy="76" r="3" fill="#22C55E" />
-          <circle cx="68" cy="76" r="3" fill="#3B82F6" />
-          <path d="M32 66 L18 66 L18 84" fill="none" stroke="#64748B" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M88 66 L102 66 L102 84" fill="none" stroke="#64748B" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-          <rect x="42" y="96" width="12" height="16" rx="3" fill="#475569" />
-          <rect x="66" y="96" width="12" height="16" rx="3" fill="#475569" />
+          <rect x="38" y="24" width="44" height="32" rx="8" fill={fill} stroke="#1E293B" strokeWidth="4" />
+          <circle cx="50" cy="38" r="4.5" fill="#FEF08A" />
+          <circle cx="70" cy="38" r="4.5" fill="#FEF08A" />
+          <rect x="48" y="47" width="24" height="4" rx="2" fill="#1E293B" />
+          <rect x="32" y="60" width="56" height="36" rx="8" fill={fill} stroke="#1E293B" strokeWidth="4" />
+          <rect x="44" y="68" width="32" height="18" rx="4" fill="#FFFFFF" fillOpacity="0.4" />
+          <rect x="18" y="64" width="10" height="24" rx="5" fill="#94A3B8" stroke="#1E293B" strokeWidth="3" />
+          <rect x="92" y="64" width="10" height="24" rx="5" fill="#94A3B8" stroke="#1E293B" strokeWidth="3" />
+          <rect x="42" y="96" width="12" height="14" rx="3" fill="#64748B" stroke="#1E293B" strokeWidth="3" />
+          <rect x="66" y="96" width="12" height="14" rx="3" fill="#64748B" stroke="#1E293B" strokeWidth="3" />
         </svg>
       );
   }
 };
 
-const TOYS = [
-  { id: 'yo-yo', name: 'yo-yo', zh: '溜溜球' },
-  { id: 'ball',  name: 'ball',  zh: '球' },
-  { id: 'doll',  name: 'doll',  zh: '洋娃娃' },
-  { id: 'car',   name: 'car',   zh: '玩具車' },
-  { id: 'kite',  name: 'kite',  zh: '風箏' },
-  { id: 'robot', name: 'robot', zh: '機器人' }
-];
-
-const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
-
-// ==========================================
-// 2. 主元件 (可無縫嵌入 maachiiknow 的 Layout 中)
-// ==========================================
 export default function ColorToyAdventure() {
-  const [currentLevel, setCurrentLevel] = useState(0); // 0 = Home, 1..4 = Levels
-  const [stars, setStars] = useState(0);
-  const [muted, setMuted] = useState(false);
-  const [completedLevels, setCompletedLevels] = useState({ 1: false, 2: false, 3: false, 4: false });
-  const [modalData, setModalData] = useState(null);
+  const [activeLevel, setActiveLevel] = useState(1);
+  const [completedLevels, setCompletedLevels] = useState([]);
+  const [score, setScore] = useState(0);
 
-  // Level 1 狀態
-  const [lvl1Mode, setLvl1Mode] = useState('explore');
-  const [lvl1Learned, setLvl1Learned] = useState(new Set());
-  const [lvl1QuizTarget, setLvl1QuizTarget] = useState(null);
-  const [lvl1QuizOptions, setLvl1QuizOptions] = useState([]);
-  const [lvl1QuizScore, setLvl1QuizScore] = useState(0);
-  const [lvl1Feedback, setLvl1Feedback] = useState({ id: null, type: null });
-
-  // Level 2 狀態
-  const [lvl2Questions, setLvl2Questions] = useState([]);
-  const [lvl2Index, setLvl2Index] = useState(0);
-  const [lvl2Options, setLvl2Options] = useState([]);
-  const [lvl2Solved, setLvl2Solved] = useState(false);
-  const [lvl2WrongId, setLvl2WrongId] = useState(null);
-
-  // Level 3 狀態
-  const [lvl3Questions, setLvl3Questions] = useState([]);
-  const [lvl3Index, setLvl3Index] = useState(0);
-  const [lvl3Selected, setLvl3Selected] = useState([]);
-  const [lvl3ResultState, setLvl3ResultState] = useState('idle'); // 'idle' | 'correct' | 'wrong'
-
-  // Level 4 狀態
-  const [lvl4Questions, setLvl4Questions] = useState([]);
-  const [lvl4Index, setLvl4Index] = useState(0);
-  const [lvl4ColorOpts, setLvl4ColorOpts] = useState([]);
-  const [lvl4ToyOpts, setLvl4ToyOpts] = useState([]);
-  const [lvl4SelectedColor, setLvl4SelectedColor] = useState(null);
-  const [lvl4SelectedToy, setLvl4SelectedToy] = useState(null);
-  const [lvl4Status, setLvl4Status] = useState('idle'); // 'idle' | 'correct' | 'wrong'
-
-  const audioCtxRef = useRef(null);
-
-  // 原生 Web Audio API 音效合成器 (無需外部套件)
-  const playSound = (type) => {
-    if (muted) return;
+  // Web Audio API 音效
+  const playSound = useCallback((type) => {
     try {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (!audioCtxRef.current) audioCtxRef.current = new AudioContext();
-      const ctx = audioCtxRef.current;
-      if (ctx.state === 'suspended') ctx.resume();
-
-      const playTone = (freq, startTime, duration, wave = 'sine') => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = wave;
-        osc.frequency.setValueAtTime(freq, startTime);
-        gain.gain.setValueAtTime(0.15, startTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(startTime);
-        osc.stop(startTime + duration);
-      };
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
 
       const now = ctx.currentTime;
-      if (type === 'click') {
-        playTone(523.25, now, 0.08);
-      } else if (type === 'correct') {
-        playTone(523.25, now, 0.12);
-        playTone(659.25, now + 0.09, 0.12);
-        playTone(783.99, now + 0.18, 0.25);
-      } else if (type === 'wrong') {
-        playTone(196.0, now, 0.15, 'triangle');
-        playTone(164.81, now + 0.12, 0.25, 'triangle');
-      } else if (type === 'win') {
-        playTone(523.25, now, 0.12);
-        playTone(659.25, now + 0.1, 0.12);
-        playTone(783.99, now + 0.2, 0.12);
-        playTone(1046.5, now + 0.3, 0.4);
+      if (type === 'pop') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } else if (type === 'success') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.1);
+        osc.frequency.setValueAtTime(783.99, now + 0.2);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      } else if (type === 'error') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.linearRampToValueAtTime(160, now + 0.25);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+        osc.start(now);
+        osc.stop(now + 0.25);
       }
-    } catch (e) {
-      console.warn('AudioContext error:', e);
+    } catch {
+      // 忽略瀏覽器音訊限制錯誤
     }
-  };
+  }, []);
 
-      // 英語朗讀功能 (Web Speech API)
-  const speak = (text, rate = 0.9) => {
-    if (muted) return;
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  // 英語語音朗讀
+  const speak = useCallback((text) => {
+    if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'en-US';
-      utterance.rate = rate;
+      utterance.rate = 0.9;
       utterance.pitch = 1.1;
       window.speechSynthesis.speak(utterance);
     }
-  };
+  }, []);
 
-  const toggleMute = () => {
-    setMuted((prev) => {
-      const next = !prev;
-      if (next && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-      return next;
-    });
-  };
+  const completeLevel = useCallback((lvl) => {
+    playSound('success');
+    setCompletedLevels((prev) => (prev.includes(lvl) ? prev : [...prev, lvl]));
+  }, [playSound]);
 
-  const completeLevel = (lvl, title, desc) => {
-    setCompletedLevels((prev) => ({ ...prev, [lvl]: true }));
-    playSound('win');
-    setModalData({ lvl, title, desc });
-  };
+  // ================= 第一關狀態：認識顏色 + 聽音辨色 & 拼字測驗 =================
+  const [learnedColors, setLearnedColors] = useState([]);
+  const [lvl1Mode, setLvl1Mode] = useState('learn'); // 'learn' | 'quiz' | 'done'
+  const [lvl1QuizList, setLvl1QuizList] = useState([]);
+  const [lvl1QuizIdx, setLvl1QuizIdx] = useState(0);
+  const [lvl1Feedback, setLvl1Feedback] = useState(null);
+  const [lvl1Locked, setLvl1Locked] = useState(false);
 
-  // ==========================================
-  // 關卡啟動器
-  // ==========================================
-  const startLevel = (lvl) => {
-    playSound('click');
-    setModalData(null);
-    setCurrentLevel(lvl);
+  // 第一關拼字題狀態
+  const [spellPool, setSpellPool] = useState([]); // [{ id, char, used }]
+  const [spellSelected, setSpellSelected] = useState([]); // [{ id, char }]
 
-    if (lvl === 1) {
-      setLvl1Mode('explore');
-      setLvl1Learned(new Set());
-      setLvl1QuizScore(0);
-    } else if (lvl === 2) {
-      const qs = shuffle(COLORS).slice(0, 6);
-      setLvl2Questions(qs);
-      setLvl2Index(0);
-      setupLevel2Question(qs[0]);
-    } else if (lvl === 3) {
-      const qs = shuffle(MIX_RECIPES).slice(0, 4);
-      setLvl3Questions(qs);
-      setLvl3Index(0);
-      setLvl3Selected([]);
-      setLvl3ResultState('idle');
-      const target = COLORS.find((c) => c.id === qs[0].result);
-      setTimeout(() => speak(`Make ${target.name}!`), 300);
-    } else if (lvl === 4) {
-      const shuffledToys = shuffle(TOYS);
-      const shuffledColors = shuffle(COLORS);
-      const qs = shuffledToys.map((toy, idx) => ({
-        toy,
-        color: shuffledColors[idx % shuffledColors.length]
-      }));
-      setLvl4Questions(qs);
-      setLvl4Index(0);
-      setupLevel4Question(qs[0]);
+  const handleLearnColor = (colorObj) => {
+    playSound('pop');
+    speak(colorObj.name);
+    if (!learnedColors.includes(colorObj.id)) {
+      setLearnedColors((prev) => [...prev, colorObj.id]);
+      setScore((s) => s + 10);
     }
   };
 
-  // ==========================================
-  // Level 1 邏輯
-  // ==========================================
-  const handleLearnColor = (color) => {
-    playSound('click');
-    speak(color.name);
-    setLvl1Learned((prev) => new Set(prev).add(color.id));
-  };
+  const prepareSpellTiles = useCallback((word) => {
+    const letters = word.split('').map((char, idx) => ({
+      id: `${idx}-${char}-${Math.random()}`,
+      char,
+      used: false,
+    }));
+    setSpellPool(shuffleArray(letters));
+    setSpellSelected([]);
+  }, []);
 
-  const startLevel1Quiz = () => {
-    playSound('click');
+  const startLvl1Quiz = () => {
+    const shuffled = shuffleArray(COLORS);
+    // 前 4 題聽音辨色，後 3 題看色拼字
+    const questions = shuffled.map((colorObj, idx) => ({
+      color: colorObj,
+      type: idx < 4 ? 'listen' : 'spell',
+    }));
+    setLvl1QuizList(questions);
+    setLvl1QuizIdx(0);
+    setLvl1Feedback(null);
+    setLvl1Locked(false);
     setLvl1Mode('quiz');
-    setLvl1QuizScore(0);
-    nextLevel1Question(0);
+    speak(questions[0].color.name);
   };
 
-  const nextLevel1Question = (currentScore) => {
-    if (currentScore >= 5) {
-      completeLevel(1, 'Color Master! 顏色大師！', '你已經完全認識這 7 種英文顏色了！準備進入第二關學習文法句型吧！');
-      return;
-    }
-    const target = COLORS[Math.floor(Math.random() * COLORS.length)];
-    setLvl1QuizTarget(target);
-    setLvl1QuizOptions(shuffle(COLORS));
-    setLvl1Feedback({ id: null, type: null });
-    speak(target.name);
-  };
-
-  const handleLvl1Answer = (color) => {
-    if (lvl1Feedback.type === 'correct') return;
-    if (color.id === lvl1QuizTarget.id) {
-      playSound('correct');
-      setStars((s) => s + 1);
-      const nextScore = lvl1QuizScore + 1;
-      setLvl1QuizScore(nextScore);
-      setLvl1Feedback({ id: color.id, type: 'correct' });
-      setTimeout(() => nextLevel1Question(nextScore), 750);
+  const advanceLvl1Question = useCallback((nextIdx, list) => {
+    if (nextIdx < list.length) {
+      setLvl1QuizIdx(nextIdx);
+      setLvl1Feedback(null);
+      setLvl1Locked(false);
+      const nextQ = list[nextIdx];
+      if (nextQ.type === 'spell') {
+        prepareSpellTiles(nextQ.color.name);
+      }
+      speak(nextQ.color.name);
     } else {
-      playSound('wrong');
-      setLvl1Feedback({ id: color.id, type: 'wrong' });
-      speak(`Try again! ${lvl1QuizTarget.name}`);
-      setTimeout(() => setLvl1Feedback({ id: null, type: null }), 450);
+      setLvl1Mode('done');
+      completeLevel(1);
+    }
+  }, [prepareSpellTiles, speak, completeLevel]);
+
+  const handleLvl1ListenAnswer = (selectedColor) => {
+    if (lvl1Locked) return;
+    const target = lvl1QuizList[lvl1QuizIdx].color;
+    if (selectedColor.id === target.id) {
+      setLvl1Locked(true);
+      playSound('success');
+      setLvl1Feedback('correct');
+      setScore((s) => s + 20);
+      setTimeout(() => {
+        advanceLvl1Question(lvl1QuizIdx + 1, lvl1QuizList);
+      }, 950);
+    } else {
+      playSound('error');
+      setLvl1Feedback('wrong');
+      speak(`Try again! Find ${target.name}`);
     }
   };
 
-  // ==========================================
-  // Level 2 邏輯
-  // ==========================================
-  const setupLevel2Question = (target) => {
-    const distractors = shuffle(COLORS.filter((c) => c.id !== target.id)).slice(0, 3);
-    setLvl2Options(shuffle([target, ...distractors]));
-    setLvl2Solved(false);
-    setLvl2WrongId(null);
-    setTimeout(() => speak('What color is it?'), 300);
+  const handlePickSpellTile = (tile) => {
+    if (lvl1Locked || tile.used) return;
+    playSound('pop');
+    const targetWord = lvl1QuizList[lvl1QuizIdx].color.name;
+
+    const updatedPool = spellPool.map((t) => (t.id === tile.id ? { ...t, used: true } : t));
+    const updatedSelected = [...spellSelected, { id: tile.id, char: tile.char }];
+
+    setSpellPool(updatedPool);
+    setSpellSelected(updatedSelected);
+
+    // 字母數量集滿時自動檢查拼字
+    if (updatedSelected.length === targetWord.length) {
+      const attempt = updatedSelected.map((t) => t.char).join('');
+      if (attempt === targetWord) {
+        setLvl1Locked(true);
+        playSound('success');
+        setLvl1Feedback('correct');
+        setScore((s) => s + 30);
+        speak(`Great job! ${targetWord}!`);
+        setTimeout(() => {
+          advanceLvl1Question(lvl1QuizIdx + 1, lvl1QuizList);
+        }, 1200);
+      } else {
+        playSound('error');
+        setLvl1Feedback('wrong');
+        speak('Oops, try spelling it again!');
+        setTimeout(() => {
+          setSpellPool((prev) => prev.map((t) => ({ ...t, used: false })));
+          setSpellSelected([]);
+          setLvl1Feedback(null);
+        }, 850);
+      }
+    }
   };
 
-  const handleLvl2Answer = (opt) => {
-    if (lvl2Solved) return;
-    const target = lvl2Questions[lvl2Index];
-    if (opt.id === target.id) {
-      playSound('correct');
-      setStars((s) => s + 1);
-      setLvl2Solved(true);
+  const handleRemoveSpellTile = (indexInSelected) => {
+    if (lvl1Locked) return;
+    playSound('pop');
+    const removed = spellSelected[indexInSelected];
+    setSpellSelected((prev) => prev.filter((_, i) => i !== indexInSelected));
+    setSpellPool((prev) => prev.map((t) => (t.id === removed.id ? { ...t, used: false } : t)));
+    setLvl1Feedback(null);
+  };
+
+  const handleClearSpell = () => {
+    if (lvl1Locked) return;
+    playSound('pop');
+    setSpellPool((prev) => prev.map((t) => ({ ...t, used: false })));
+    setSpellSelected([]);
+    setLvl1Feedback(null);
+  };
+
+  // ================= 第二關狀態：What color is it? It's ___. =================
+  const [lvl2Questions] = useState(() => shuffleArray(COLORS).slice(0, 5));
+  const [lvl2Idx, setLvl2Idx] = useState(0);
+  const [lvl2Selected, setLvl2Selected] = useState(null);
+  const [lvl2Done, setLvl2Done] = useState(false);
+
+  const handleLvl2Choice = (colorObj) => {
+    if (lvl2Selected && lvl2Selected.id === lvl2Questions[lvl2Idx].id) return;
+    const target = lvl2Questions[lvl2Idx];
+    setLvl2Selected(colorObj);
+    if (colorObj.id === target.id) {
+      playSound('success');
       speak(`It's ${target.name}.`);
+      setScore((s) => s + 25);
       setTimeout(() => {
-        const nextIdx = lvl2Index + 1;
-        if (nextIdx >= lvl2Questions.length) {
-          completeLevel(2, 'Grammar Star! 文法小達人！', '你已經學會用 "What color is it? It\'s ___." 來回答顏色問題了！');
+        if (lvl2Idx + 1 < lvl2Questions.length) {
+          setLvl2Idx((i) => i + 1);
+          setLvl2Selected(null);
         } else {
-          setLvl2Index(nextIdx);
-          setupLevel2Question(lvl2Questions[nextIdx]);
+          setLvl2Done(true);
+          completeLevel(2);
+        }
+      }, 1400);
+    } else {
+      playSound('error');
+      speak('What color is it? Try again!');
+    }
+  };
+
+  // ================= 第三關狀態：混合顏色 =================
+  const [slotA, setSlotA] = useState(null);
+  const [slotB, setSlotB] = useState(null);
+  const [mixResult, setMixResult] = useState(null);
+  const [discoveredMixes, setDiscoveredMixes] = useState([]);
+
+  const handleSelectPrimary = (colorObj) => {
+    playSound('pop');
+    speak(colorObj.name);
+    if (!slotA) {
+      setSlotA(colorObj);
+      setMixResult(null);
+    } else if (!slotB) {
+      setSlotB(colorObj);
+      if (slotA.id === colorObj.id) {
+        setMixResult({ name: colorObj.name, zh: colorObj.zh, hex: colorObj.hex, same: true });
+        speak(`${colorObj.name} and ${colorObj.name} still make ${colorObj.name}!`);
+      } else {
+        const found = MIX_RECIPES.find(
+          (r) => r.pair.includes(slotA.id) && r.pair.includes(colorObj.id)
+        );
+        if (found) {
+          setMixResult({ name: found.result, zh: found.zh, hex: found.hex, same: false });
+          playSound('success');
+          speak(`${slotA.name} and ${colorObj.name} make ${found.result}!`);
+          if (!discoveredMixes.includes(found.result)) {
+            const nextDiscovered = [...discoveredMixes, found.result];
+            setDiscoveredMixes(nextDiscovered);
+            setScore((s) => s + 30);
+            if (nextDiscovered.length === 3) {
+              completeLevel(3);
+            }
+          }
+        }
+      }
+    } else {
+      setSlotA(colorObj);
+      setSlotB(null);
+      setMixResult(null);
+    }
+  };
+
+  const resetMixer = () => {
+    setSlotA(null);
+    setSlotB(null);
+    setMixResult(null);
+  };
+
+  // ================= 第四關狀態：顏色與玩具問答（預先建立完整題庫避免卡關） =================
+  const buildLvl4Questions = useCallback(() => {
+    const shuffledToys = shuffleArray(TOYS);
+    const shuffledColors = shuffleArray(COLORS);
+
+    return shuffledToys.map((toy, idx) => {
+      const targetColor = shuffledColors[idx % shuffledColors.length];
+      const otherColors = shuffleArray(COLORS.filter((c) => c.id !== targetColor.id)).slice(0, 2);
+      const otherToys = shuffleArray(TOYS.filter((t) => t.id !== toy.id)).slice(0, 2);
+
+      return {
+        id: `${targetColor.id}-${toy.id}-${idx}`,
+        toy,
+        color: targetColor,
+        colorChoices: shuffleArray([targetColor, ...otherColors]),
+        toyChoices: shuffleArray([toy, ...otherToys]),
+      };
+    });
+  }, []);
+
+  const [lvl4Questions, setLvl4Questions] = useState(() => buildLvl4Questions());
+  const [lvl4Index, setLvl4Index] = useState(0);
+  const [pickedColor, setPickedColor] = useState(null);
+  const [pickedToy, setPickedToy] = useState(null);
+  const [lvl4Transitioning, setLvl4Transitioning] = useState(false);
+  const [lvl4Done, setLvl4Done] = useState(false);
+
+  const currentLvl4 = lvl4Questions[lvl4Index];
+
+  const handleLvl4PickColor = (c) => {
+    if (lvl4Transitioning) return;
+    playSound('pop');
+    speak(c.name);
+    setPickedColor(c);
+  };
+
+  const handleLvl4PickToy = (t) => {
+    if (lvl4Transitioning) return;
+    playSound('pop');
+    speak(t.name);
+    setPickedToy(t);
+  };
+
+  // 檢查第四關當題是否答對，並順暢推進下一題
+  useEffect(() => {
+    if (!currentLvl4 || !pickedColor || !pickedToy || lvl4Transitioning) return;
+
+    const isColorRight = pickedColor.id === currentLvl4.color.id;
+    const isToyRight = pickedToy.id === currentLvl4.toy.id;
+
+    if (isColorRight && isToyRight) {
+      setLvl4Transitioning(true);
+      playSound('success');
+      speak(`It's a ${currentLvl4.color.name} ${currentLvl4.toy.name}!`);
+      setScore((s) => s + 35);
+
+      const timer = setTimeout(() => {
+        if (lvl4Index + 1 < lvl4Questions.length) {
+          setLvl4Index((prev) => prev + 1);
+          setPickedColor(null);
+          setPickedToy(null);
+          setLvl4Transitioning(false);
+        } else {
+          setLvl4Done(true);
+          setLvl4Transitioning(false);
+          completeLevel(4);
         }
       }, 1500);
-    } else {
-      playSound('wrong');
-      setLvl2WrongId(opt.id);
-      speak('What color is it?');
-      setTimeout(() => setLvl2WrongId(null), 500);
-    }
-  };
 
-  // ==========================================
-  // Level 3 邏輯
-  // ==========================================
-  const handleSelectMixColor = (colorObj) => {
-    if (lvl3Selected.length >= 2 || lvl3ResultState !== 'idle') return;
-    playSound('click');
-    speak(colorObj.name);
-    const nextSelected = [...lvl3Selected, colorObj];
-    setLvl3Selected(nextSelected);
-
-    if (nextSelected.length === 2) {
-      setTimeout(() => {
-        const recipe = lvl3Questions[lvl3Index];
-        const [s1, s2] = nextSelected;
-        const isMatch = (s1.id === recipe.c1 && s2.id === recipe.c2) || (s1.id === recipe.c2 && s2.id === recipe.c1);
-        const targetColor = COLORS.find((c) => c.id === recipe.result);
-
-        if (isMatch) {
-          playSound('correct');
-          setStars((s) => s + 2);
-          setLvl3ResultState('correct');
-          speak(`${s1.name} and ${s2.name} make ${targetColor.name}!`);
-          setTimeout(() => {
-            const nextIdx = lvl3Index + 1;
-            if (nextIdx >= lvl3Questions.length) {
-              completeLevel(3, 'Color Wizard! 色彩魔法師！', '你成功調配出各種新顏色了！最後一關要前往好玩的玩具店囉！');
-            } else {
-              setLvl3Index(nextIdx);
-              setLvl3Selected([]);
-              setLvl3ResultState('idle');
-              const nextTarget = COLORS.find((c) => c.id === lvl3Questions[nextIdx].result);
-              speak(`Make ${nextTarget.name}!`);
-            }
-          }, 2100);
-        } else {
-          playSound('wrong');
-          setLvl3ResultState('wrong');
-          speak('Oops! Try again!');
-          setTimeout(() => {
-            setLvl3Selected([]);
-            setLvl3ResultState('idle');
-          }, 700);
-        }
-      }, 400);
-    }
-  };
-
-  const handleClearMixSlot = (idx) => {
-    if (lvl3ResultState !== 'idle' || !lvl3Selected[idx]) return;
-    playSound('click');
-    setLvl3Selected((prev) => prev.filter((_, i) => i !== idx));
-  };
-
-  // ==========================================
-  // Level 4 邏輯
-  // ==========================================
-  const setupLevel4Question = (q) => {
-    setLvl4SelectedColor(null);
-    setLvl4SelectedToy(null);
-    setLvl4Status('idle');
-    setLvl4ColorOpts(shuffle([q.color, ...shuffle(COLORS.filter((c) => c.id !== q.color.id)).slice(0, 3)]));
-    setLvl4ToyOpts(shuffle([q.toy, ...shuffle(TOYS.filter((t) => t.id !== q.toy.id)).slice(0, 3)]));
-    setTimeout(() => speak('What is it? What color is it?'), 300);
-  };
-
-  useEffect(() => {
-    if (currentLevel !== 4 || !lvl4SelectedColor || !lvl4SelectedToy || lvl4Status !== 'idle') return;
-
-    const q = lvl4Questions[lvl4Index];
-    if (!q) return;
-
-    if (lvl4SelectedColor.id === q.color.id && lvl4SelectedToy.id === q.toy.id) {
-      playSound('correct');
-      setStars((s) => s + 2);
-      setLvl4Status('correct');
-      speak(`It's a ${q.color.name} ${q.toy.name}.`);
-      const timer = setTimeout(() => {
-        const nextIdx = lvl4Index + 1;
-        if (nextIdx >= lvl4Questions.length) {
-          completeLevel(4, 'Super Toy Champion! 玩具英語總冠軍！', '恭喜你通過了所有四個關卡！你已經學會了顏色、文法、混色和玩具英文！');
-        } else {
-          setLvl4Index(nextIdx);
-          setupLevel4Question(lvl4Questions[nextIdx]);
-        }
-      }, 2000);
       return () => clearTimeout(timer);
     } else {
-      playSound('wrong');
-      setLvl4Status('wrong');
-      speak('Not quite! Check the color and the toy.');
-      const timer = setTimeout(() => setLvl4Status('idle'), 500);
-      return () => clearTimeout(timer);
+      playSound('error');
     }
-  }, [currentLevel, lvl4SelectedColor, lvl4SelectedToy, lvl4Status, lvl4Index, lvl4Questions]);
+  }, [pickedColor, pickedToy, currentLvl4, lvl4Index, lvl4Questions.length, lvl4Transitioning, playSound, speak, completeLevel]);
 
-  // ==========================================
-  // 畫面渲染
-  // ==========================================
+  const restartLvl4 = () => {
+    setLvl4Questions(buildLvl4Questions());
+    setLvl4Index(0);
+    setPickedColor(null);
+    setPickedToy(null);
+    setLvl4Transitioning(false);
+    setLvl4Done(false);
+  };
+
+  const activeLvl1Q = lvl1QuizList[lvl1QuizIdx];
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-pink-50 via-sky-50 to-emerald-50 flex flex-col items-center justify-between p-3 sm:p-6 text-slate-800 select-none">
-      {/* 自訂關鍵影格動畫 */}
-      <style>{`
-        @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-8px); } }
-        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
-        .animate-float { animation: float 3s ease-in-out infinite; }
-        .animate-shake { animation: shake 0.35s ease-in-out; }
-      `}</style>
-
-      {/* 頂部導覽列 */}
-      <header className="w-full max-w-4xl bg-white/90 backdrop-blur-md rounded-3xl shadow-md p-3 sm:p-4 mb-4 border-4 border-indigo-100 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 sm:gap-3">
-          <button
-            onClick={() => { playSound('click'); setCurrentLevel(0); }}
-            className="bg-indigo-500 hover:bg-indigo-600 active:translate-y-0.5 text-white px-3 py-2 rounded-2xl font-bold text-sm sm:text-base shadow transition"
+    <div className="min-h-screen bg-gradient-to-b from-amber-50 via-orange-50/40 to-sky-50 py-8 px-4">
+      <div className="max-w-4xl mx-auto">
+        {/* 頂部導覽列 */}
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 bg-white hover:bg-gray-100 text-gray-700 font-bold px-4 py-2.5 rounded-2xl shadow-sm border border-gray-200 transition"
           >
-            🏠 <span className="hidden sm:inline">主選單</span>
-          </button>
-          <h1 className="text-lg sm:text-2xl font-black bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 bg-clip-text text-transparent">
-            Color & Toy Adventure
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Home</span>
+          </Link>
+
+          <div className="flex items-center gap-3 bg-white px-5 py-2.5 rounded-2xl shadow-sm border border-amber-200">
+            <Trophy className="w-5 h-5 text-amber-500" />
+            <span className="font-black text-gray-800">Score: {score}</span>
+            <span className="text-xs font-bold bg-amber-100 text-amber-700 px-2.5 py-0.5 rounded-full">
+              {completedLevels.length} / 4 Stages
+            </span>
+          </div>
+        </div>
+
+        {/* 遊戲主標題 */}
+        <div className="text-center mb-8">
+          <h1 className="text-3xl md:text-4xl font-black text-gray-900 tracking-tight mb-2">
+            🎨 Color &amp; Toy English Adventure
           </h1>
+          <p className="text-gray-600 font-bold text-sm md:text-base">
+            學習顏色單字、句型問答、色彩混合與玩具英語！
+          </p>
         </div>
 
-        {/* 關卡切換按鈕 */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        {/* 關卡切換分頁 */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
           {[
-            { id: 1, label: 'Lv.1 認識' },
-            { id: 2, label: 'Lv.2 文法' },
-            { id: 3, label: 'Lv.3 混色' },
-            { id: 4, label: 'Lv.4 玩具' }
-          ].map((lvl) => (
-            <button
-              key={lvl.id}
-              onClick={() => startLevel(lvl.id)}
-              className={`px-2.5 py-1.5 rounded-xl font-bold text-xs sm:text-sm transition-all ${
-                currentLevel === lvl.id
-                  ? 'bg-indigo-500 text-white shadow scale-105'
-                  : completedLevels[lvl.id]
-                  ? 'bg-emerald-100 text-emerald-700 border border-emerald-300'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
-              }`}
-            >
-              {lvl.label}
-            </button>
-          ))}
-        </div>
-
-        {/* 星星與靜音 */}
-        <div className="flex items-center gap-2">
-          <div className="bg-amber-100 border-2 border-amber-300 px-3 py-1 rounded-2xl flex items-center gap-1.5 font-black text-amber-600 text-base sm:text-lg">
-            <span>⭐</span>
-            <span>{stars}</span>
-          </div>
-          <button
-            onClick={toggleMute}
-            className="bg-slate-100 hover:bg-slate-200 p-2 rounded-2xl text-lg transition"
-            title="開關音效"
-          >
-            {muted ? '🔇' : '🔊'}
-          </button>
-        </div>
-      </header>
-
-      {/* 主遊戲舞台 */}
-      <main className="w-full max-w-4xl flex-1 flex flex-col items-center justify-center my-auto">
-        {/* 0. 主選單 */}
-        {currentLevel === 0 && (
-          <div className="w-full text-center">
-            <div className="inline-block bg-white/80 px-5 py-1.5 rounded-full shadow-sm border-2 border-pink-200 text-pink-600 font-bold mb-3 text-sm sm:text-base">
-              🌈 MaachiiKnow 英語互動樂園
-            </div>
-            <h2 className="text-3xl sm:text-5xl font-black text-slate-800 mb-3">
-              準備好開始冒險了嗎？
-            </h2>
-            <p className="text-slate-600 text-base sm:text-lg mb-8 max-w-xl mx-auto">
-              跟著四個關卡一步步學會 7 種顏色、英文問答句型、魔法混色，最後還要一起逛玩具店喔！
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 max-w-3xl mx-auto">
-              <div onClick={() => startLevel(1)} className="cursor-pointer bg-white hover:-translate-y-1 transition-all rounded-3xl p-6 border-4 border-yellow-300 shadow-lg text-left">
-                <div className="flex justify-between items-start mb-3">
-                  <span className="bg-yellow-400 text-yellow-950 font-black px-3 py-1 rounded-xl text-sm">LEVEL 1</span>
-                  <span className="text-3xl">🎨</span>
-                </div>
-                <h3 className="text-xl sm:text-2xl font-black text-slate-800 mb-1">認識七彩顏色</h3>
-                <p className="text-slate-500 text-sm mb-3">學習 yellow, pink, red, green, blue, purple, orange 的發音與辨識。</p>
-                <div className="flex gap-1.5">
-                  {COLORS.map((c) => (
-                    <span key={c.id} className="w-4 h-4 rounded-full shadow-inner" style={{ backgroundColor: c.hex }} />
-                  ))}
-                </div>
-              </div>
-
-              <div onClick={() => startLevel(2)} className="cursor-pointer bg-white hover:-translate-y-1 transition-all rounded-3xl p-6 border-4 border-pink-300 shadow-lg text-left">
-                <div className="flex justify-between items-start mb-3">
-                  <span className="bg-pink-500 text-white font-black px-3 py-1 rounded-xl text-sm">LEVEL 2</span>
-                  <span className="text-3xl">💬</span>
-                </div>
-                <h3 className="text-xl sm:text-2xl font-black text-slate-800 mb-1">顏色文法問答</h3>
-                <p className="text-slate-500 text-sm mb-2">練習重要句型：</p>
-                <div className="bg-pink-50 text-pink-700 font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm">
-                  &quot;What color is it?&quot; — &quot;It&apos;s ___.&quot;
-                </div>
-              </div>
-
-              <div onClick={() => startLevel(3)} className="cursor-pointer bg-white hover:-translate-y-1 transition-all rounded-3xl p-6 border-4 border-purple-300 shadow-lg text-left">
-                <div className="flex justify-between items-start mb-3">
-                  <span className="bg-purple-500 text-white font-black px-3 py-1 rounded-xl text-sm">LEVEL 3</span>
-                  <span className="text-3xl">🧪</span>
-                </div>
-                <h3 className="text-xl sm:text-2xl font-black text-slate-800 mb-1">魔法顏色混合</h3>
-                <p className="text-slate-500 text-sm mb-2">當兩種顏料加在一起會變成什麼顏色呢？</p>
-                <div className="flex items-center gap-2 text-sm font-black text-purple-600">
-                  <span className="w-5 h-5 rounded-full bg-red-500 inline-block" /> +
-                  <span className="w-5 h-5 rounded-full bg-yellow-400 inline-block" /> =
-                  <span className="w-5 h-5 rounded-full bg-orange-500 inline-block" /> ?
-                </div>
-              </div>
-
-              <div onClick={() => startLevel(4)} className="cursor-pointer bg-white hover:-translate-y-1 transition-all rounded-3xl p-6 border-4 border-blue-300 shadow-lg text-left">
-                <div className="flex justify-between items-start mb-3">
-                  <span className="bg-blue-500 text-white font-black px-3 py-1 rounded-xl text-sm">LEVEL 4</span>
-                  <span className="text-3xl">🧸</span>
-                </div>
-                <h3 className="text-xl sm:text-2xl font-black text-slate-800 mb-1">玩具店大挑戰</h3>
-                <p className="text-slate-500 text-sm mb-2">認識 yo-yo, ball, doll, car, kite, robot 並回答：</p>
-                <div className="bg-blue-50 text-blue-700 font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm">
-                  &quot;It&apos;s a [color] [toy].&quot;
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* 1. 第一關：認識顏色 */}
-        {currentLevel === 1 && lvl1Mode === 'explore' && (
-          <div className="w-full bg-white/95 rounded-3xl p-5 sm:p-8 shadow-xl border-4 border-yellow-300">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-              <div>
-                <span className="bg-yellow-400 text-yellow-950 font-black px-3 py-1 rounded-xl text-xs sm:text-sm">LEVEL 1 • 認識顏色</span>
-                <h2 className="text-2xl sm:text-3xl font-black text-slate-800 mt-1">點一點顏色卡片，聽聽看怎麼念！</h2>
-              </div>
+            { id: 1, title: 'Level 1', sub: '認識顏色 & 拼字' },
+            { id: 2, title: 'Level 2', sub: 'What color is it?' },
+            { id: 3, title: 'Level 3', sub: '混合顏色實驗室' },
+            { id: 4, title: 'Level 4', sub: '顏色與玩具問答' },
+          ].map((tab) => {
+            const isActive = activeLevel === tab.id;
+            const isDone = completedLevels.includes(tab.id);
+            return (
               <button
-                onClick={startLevel1Quiz}
-                className="bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-105 active:translate-y-0.5 text-white font-black px-5 py-3 rounded-2xl text-base sm:text-lg shadow-md flex items-center gap-2 transition"
+                key={tab.id}
+                onClick={() => {
+                  playSound('pop');
+                  setActiveLevel(tab.id);
+                }}
+                className={`p-3.5 rounded-2xl border-2 text-left transition-all relative ${
+                  isActive
+                    ? 'bg-orange-500 border-orange-600 text-white shadow-lg scale-[1.02]'
+                    : 'bg-white border-gray-200 text-gray-700 hover:border-orange-300'
+                }`}
               >
-                <span>🎯 開始小測驗</span>
-                <span className="bg-white/30 px-2 py-0.5 rounded-lg text-xs">{lvl1Learned.size}/7</span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-              {COLORS.map((c) => {
-                const learned = lvl1Learned.has(c.id);
-                return (
-                  <div
-                    key={c.id}
-                    onClick={() => handleLearnColor(c)}
-                    style={{ backgroundColor: c.hex, borderColor: c.border }}
-                    className="cursor-pointer hover:-translate-y-1 active:translate-y-0.5 transition-all rounded-3xl p-5 sm:p-6 border-b-8 flex flex-col items-center justify-center text-center relative shadow-md"
-                  >
-                    {learned && (
-                      <span className="absolute top-2.5 right-2.5 bg-white text-emerald-600 rounded-full w-6 h-6 flex items-center justify-center text-xs font-black shadow">
-                        ✓
-                      </span>
-                    )}
-                    <div className="bg-white/90 w-12 h-12 rounded-full flex items-center justify-center text-2xl mb-3 shadow-inner">
-                      🔊
-                    </div>
-                    <span className={`text-2xl sm:text-3xl font-black tracking-wide ${c.textDark ? 'text-slate-900' : 'text-white drop-shadow'}`}>
-                      {c.name}
-                    </span>
-                    <span className={`text-xs sm:text-sm font-bold mt-1 px-2.5 py-0.5 rounded-full ${c.textDark ? 'bg-black/10 text-slate-800' : 'bg-black/20 text-white'}`}>
-                      {c.zh}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {currentLevel === 1 && lvl1Mode === 'quiz' && lvl1QuizTarget && (
-          <div className="w-full max-w-2xl bg-white/95 rounded-3xl p-6 sm:p-8 shadow-xl border-4 border-amber-300 text-center">
-            <div className="flex justify-between items-center mb-4">
-              <button onClick={() => setLvl1Mode('explore')} className="text-slate-400 hover:text-slate-600 font-bold text-sm">
-                ⬅️ 返回顏色卡
-              </button>
-              <span className="bg-amber-100 text-amber-800 font-black px-3 py-1 rounded-full text-sm">
-                進度：{lvl1QuizScore} / 5 題
-              </span>
-            </div>
-
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-600 mb-3">聽聲音，選出正確的顏色！</h2>
-            <button
-              onClick={() => speak(lvl1QuizTarget.name)}
-              className="bg-indigo-500 hover:bg-indigo-600 active:translate-y-0.5 text-white px-8 py-4 rounded-3xl text-3xl sm:text-4xl font-black mb-8 inline-flex items-center gap-3 shadow-lg transition"
-            >
-              <span>🔊</span>
-              <span>{lvl1QuizTarget.name}</span>
-            </button>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-              {lvl1QuizOptions.map((c) => (
-                <button
-                  key={c.id}
-                  onClick={() => handleLvl1Answer(c)}
-                  style={{ backgroundColor: c.hex, borderColor: c.border }}
-                  className={`h-24 sm:h-28 rounded-2xl border-b-8 flex items-center justify-center shadow-md transition-transform hover:-translate-y-1 ${
-                    lvl1Feedback.id === c.id && lvl1Feedback.type === 'wrong' ? 'animate-shake' : ''
-                  }`}
-                >
-                  {lvl1Feedback.id === c.id && lvl1Feedback.type === 'correct' && (
-                    <span className="text-4xl bg-white rounded-full p-2">⭕</span>
+                <div className="flex items-center justify-between">
+                  <span className="font-black text-sm uppercase tracking-wider">{tab.title}</span>
+                  {isDone && (
+                    <CheckCircle2
+                      className={`w-4 h-4 ${isActive ? 'text-yellow-200' : 'text-emerald-500'}`}
+                    />
                   )}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* 2. 第二關：文法問答 */}
-        {currentLevel === 2 && lvl2Questions[lvl2Index] && (
-          <div className="w-full max-w-2xl bg-white/95 rounded-3xl p-6 sm:p-8 shadow-xl border-4 border-pink-300 text-center">
-            <div className="flex justify-between items-center mb-4">
-              <span className="bg-pink-500 text-white font-black px-3 py-1 rounded-xl text-xs sm:text-sm">LEVEL 2 • 英文文法問答</span>
-              <span className="bg-pink-100 text-pink-700 font-black px-3 py-1 rounded-full text-sm">
-                第 {lvl2Index + 1} / {lvl2Questions.length} 題
-              </span>
-            </div>
-
-            <div
-              onClick={() => speak('What color is it?')}
-              className="cursor-pointer bg-indigo-50 hover:bg-indigo-100 border-2 border-indigo-200 rounded-2xl p-3 sm:p-4 mb-6 inline-flex items-center gap-3 transition"
-            >
-              <span className="text-2xl">🗣️</span>
-              <span className="text-xl sm:text-3xl font-black text-indigo-700">What color is it?</span>
-              <span className="text-lg">🔊</span>
-            </div>
-
-            <div className="flex justify-center mb-6">
-              <div
-                className="w-36 h-36 sm:w-44 sm:h-44 rounded-full shadow-xl border-8 border-white animate-float flex items-center justify-center"
-                style={{ backgroundColor: lvl2Questions[lvl2Index].hex }}
-              >
-                <span className="text-5xl opacity-30">🎨</span>
-              </div>
-            </div>
-
-            <div className="bg-amber-50 border-4 border-dashed border-amber-300 rounded-2xl p-4 mb-6">
-              <p className="text-2xl sm:text-4xl font-black text-slate-800">
-                It&apos;s{' '}
-                <span
-                  className="inline-block min-w-[130px] border-b-4 border-pink-500 px-2"
-                  style={{
-                    color: lvl2Solved
-                      ? lvl2Questions[lvl2Index].hex === '#FACC15'
-                        ? '#CA8A04'
-                        : lvl2Questions[lvl2Index].hex
-                      : '#DB2777'
-                  }}
-                >
-                  {lvl2Solved ? lvl2Questions[lvl2Index].name : '______'}
-                </span>{' '}
-                .
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
-              {lvl2Options.map((opt) => {
-                const isCorrectBtn = lvl2Solved && opt.id === lvl2Questions[lvl2Index].id;
-                const isWrongBtn = lvl2WrongId === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    onClick={() => handleLvl2Answer(opt)}
-                    className={`border-4 font-black py-3.5 px-4 rounded-2xl text-xl sm:text-2xl shadow transition-all ${
-                      isCorrectBtn
-                        ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
-                        : isWrongBtn
-                        ? 'animate-shake border-red-400 bg-red-50 text-red-700'
-                        : 'bg-white hover:bg-pink-50 border-slate-200 text-slate-800'
-                    }`}
-                  >
-                    {opt.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* 3. 第三關：混合顏色 */}
-        {currentLevel === 3 && lvl3Questions[lvl3Index] && (() => {
-          const recipe = lvl3Questions[lvl3Index];
-          const targetColor = COLORS.find((c) => c.id === recipe.result);
-          const primaryColors = COLORS.filter((c) => ['red', 'yellow', 'blue'].includes(c.id));
-
-          return (
-            <div className="w-full max-w-2xl bg-white/95 rounded-3xl p-6 sm:p-8 shadow-xl border-4 border-purple-300 text-center">
-              <div className="flex justify-between items-center mb-4">
-                <span className="bg-purple-500 text-white font-black px-3 py-1 rounded-xl text-xs sm:text-sm">LEVEL 3 • 魔法混色實驗室</span>
-                <span className="bg-purple-100 text-purple-700 font-black px-3 py-1 rounded-full text-sm">
-                  第 {lvl3Index + 1} / {lvl3Questions.length} 題
-                </span>
-              </div>
-
-              <h2 className="text-xl sm:text-2xl font-bold text-slate-700 mb-2">
-                請調配出{' '}
-                <span
-                  onClick={() => speak(targetColor.name)}
-                  className="cursor-pointer underline decoration-wavy font-black text-2xl sm:text-3xl px-2"
-                  style={{ color: targetColor.hex === '#FACC15' ? '#CA8A04' : targetColor.hex }}
-                >
-                  {targetColor.name} ({targetColor.zh}) 🔊
-                </span>{' '}
-                !
-              </h2>
-              <p className="text-slate-500 text-sm mb-6">點擊下方兩個基礎顏色，放進算式裡混合吧！</p>
-
-              <div className="flex items-center justify-center gap-2 sm:gap-4 mb-8 bg-slate-50 p-4 sm:p-6 rounded-3xl border-2 border-slate-200">
-                {[0, 1].map((slotIdx) => {
-                  const selected = lvl3Selected[slotIdx];
-                  return (
-                    <React.Fragment key={slotIdx}>
-                      {slotIdx === 1 && <span className="text-3xl sm:text-4xl font-black text-slate-400">+</span>}
-                      <div
-                        onClick={() => handleClearMixSlot(slotIdx)}
-                        style={
-                          selected
-                            ? { backgroundColor: selected.hex, borderColor: selected.border, borderStyle: 'solid' }
-                            : {}
-                        }
-                        className={`cursor-pointer w-20 h-20 sm:w-24 sm:h-24 rounded-full border-4 flex items-center justify-center font-black text-sm sm:text-base transition-all ${
-                          selected
-                            ? selected.textDark
-                              ? 'text-slate-900 shadow-md'
-                              : 'text-white shadow-md'
-                            : 'border-dashed border-slate-300 bg-white text-slate-400'
-                        }`}
-                      >
-                        {selected ? selected.name : `顏色 ${slotIdx + 1}`}
-                      </div>
-                    </React.Fragment>
-                  );
-                })}
-
-                <span className="text-3xl sm:text-4xl font-black text-slate-400">=</span>
-
-                <div
-                  style={{ backgroundColor: targetColor.hex }}
-                  className={`w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-white shadow-lg flex flex-col items-center justify-center text-white font-black transition-all ${
-                    lvl3ResultState === 'correct'
-                      ? 'scale-110 ring-8 ring-amber-300'
-                      : lvl3ResultState === 'wrong'
-                      ? 'animate-shake'
-                      : ''
-                  }`}
-                >
-                  <span className="text-2xl sm:text-3xl drop-shadow">{lvl3ResultState === 'correct' ? '✨' : '?'}</span>
-                  <span className="text-xs sm:text-sm drop-shadow">{targetColor.name}</span>
                 </div>
-              </div>
+                <p className={`text-xs font-bold mt-0.5 ${isActive ? 'text-orange-100' : 'text-gray-500'}`}>
+                  {tab.sub}
+                </p>
+              </button>
+            );
+          })}
+        </div>
 
-              <div className="flex justify-center gap-4 sm:gap-6">
-                {primaryColors.map((c) => (
-                  <button
-                    key={c.id}
-                    onClick={() => handleSelectMixColor(c)}
-                    style={{ backgroundColor: c.hex, borderColor: c.border }}
-                    className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl border-b-8 flex flex-col items-center justify-center font-black shadow-lg hover:-translate-y-1 active:translate-y-0.5 transition"
-                  >
-                    <span className={`text-xl sm:text-2xl ${c.textDark ? 'text-slate-900' : 'text-white drop-shadow'}`}>{c.name}</span>
-                    <span className={`text-xs ${c.textDark ? 'text-slate-700' : 'text-white/90'}`}>{c.zh}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          );
-        })()}
-
-        {/* 4. 第四關：玩具與顏色問答 */}
-        {currentLevel === 4 && lvl4Questions[lvl4Index] && (() => {
-          const q = lvl4Questions[lvl4Index];
-          return (
-            <div
-              className={`w-full max-w-3xl bg-white/95 rounded-3xl p-5 sm:p-8 shadow-xl border-4 border-blue-300 text-center ${
-                lvl4Status === 'wrong' ? 'animate-shake' : ''
-              }`}
-            >
-              <div className="flex justify-between items-center mb-3">
-                <span className="bg-blue-500 text-white font-black px-3 py-1 rounded-xl text-xs sm:text-sm">LEVEL 4 • 玩具與顏色大問答</span>
-                <span className="bg-blue-100 text-blue-700 font-black px-3 py-1 rounded-full text-sm">
-                  第 {lvl4Index + 1} / {lvl4Questions.length} 題
-                </span>
-              </div>
-
-              <div
-                onClick={() => speak('What is it? What color is it?')}
-                className="cursor-pointer bg-blue-50 hover:bg-blue-100 border-2 border-blue-200 rounded-2xl px-4 py-2 mb-4 inline-flex items-center gap-2 transition"
-              >
-                <span className="text-xl">🗣️</span>
-                <span className="text-lg sm:text-2xl font-black text-blue-800">What is it? & What color is it?</span>
-                <span>🔊</span>
-              </div>
-
-              <div className="flex flex-col items-center justify-center my-2">
-                <div className="bg-gradient-to-b from-slate-50 to-slate-100 p-4 rounded-3xl border-4 border-slate-200 shadow-inner animate-float">
-                  <ToyIllustration toyId={q.toy.id} hex={q.color.hex} stroke={q.color.border} />
-                </div>
-              </div>
-
-              <div className="bg-amber-50 border-4 border-dashed border-amber-300 rounded-2xl p-3 sm:p-4 my-4">
-                <p className="text-2xl sm:text-4xl font-black text-slate-800 flex flex-wrap items-center justify-center gap-2">
-                  <span>It&apos;s a</span>
-                  <span
-                    className="inline-block min-w-[110px] border-b-4 border-pink-500 px-2 bg-white rounded-t-lg"
-                    style={{
-                      color: lvl4SelectedColor
-                        ? lvl4SelectedColor.hex === '#FACC15'
-                          ? '#CA8A04'
-                          : lvl4SelectedColor.hex
-                        : '#DB2777'
-                    }}
-                  >
-                    {lvl4SelectedColor ? lvl4SelectedColor.name : '? color'}
-                  </span>
-                  <span className="inline-block min-w-[110px] border-b-4 border-blue-500 text-blue-600 px-2 bg-white rounded-t-lg">
-                    {lvl4SelectedToy ? lvl4SelectedToy.name : '? toy'}
-                  </span>
-                  <span>.</span>
+        {/* ================= 第一關畫面 ================= */}
+        {activeLevel === 1 && (
+          <div className="bg-white rounded-[2rem] p-6 md:p-8 shadow-xl border-4 border-amber-100">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+              <div>
+                <h2 className="text-2xl font-black text-gray-800">Level 1: Learn Colors &amp; Spelling</h2>
+                <p className="text-sm font-bold text-gray-500">
+                  {lvl1Mode === 'learn' && '點擊色卡聽英語發音，收集全部 7 個顏色即可挑戰聽力與拼字測驗！'}
+                  {lvl1Mode === 'quiz' && activeLvl1Q?.type === 'listen' && '【第一部分：聽音辨色】聽聽看是哪一個顏色？'}
+                  {lvl1Mode === 'quiz' && activeLvl1Q?.type === 'spell' && '【第二部分：看色拼字】點擊下方字母方塊，拼出正確的顏色單字！'}
+                  {lvl1Mode === 'done' && '太棒了！你已經完全學會這 7 個顏色的發音與拼字！'}
                 </p>
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left mt-4">
-                {/* 選擇顏色 */}
-                <div className="bg-pink-50/70 p-3 sm:p-4 rounded-2xl border-2 border-pink-200">
-                  <div className="text-xs font-black text-pink-600 uppercase tracking-wider mb-2 text-center">1. 選擇顏色 (Color)</div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {lvl4ColorOpts.map((c) => {
-                      const active = lvl4SelectedColor?.id === c.id;
-                      return (
-                        <button
-                          key={c.id}
-                          disabled={lvl4Status === 'correct'}
-                          onClick={() => {
-                            playSound('click');
-                            speak(c.name);
-                            setLvl4SelectedColor(c);
-                          }}
-                          className={`border-2 py-2.5 px-3 rounded-xl font-black text-base sm:text-lg text-slate-700 flex items-center justify-center gap-2 shadow-sm transition ${
-                            active ? 'ring-4 ring-pink-400 bg-pink-100 border-pink-400' : 'bg-white border-slate-200 hover:bg-pink-50'
-                          }`}
-                        >
-                          <span className="w-4 h-4 rounded-full inline-block border border-black/20" style={{ backgroundColor: c.hex }} />
-                          <span>{c.name}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* 選擇玩具 */}
-                <div className="bg-blue-50/70 p-3 sm:p-4 rounded-2xl border-2 border-blue-200">
-                  <div className="text-xs font-black text-blue-600 uppercase tracking-wider mb-2 text-center">2. 選擇玩具 (Toy)</div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {lvl4ToyOpts.map((t) => {
-                      const active = lvl4SelectedToy?.id === t.id;
-                      return (
-                        <button
-                          key={t.id}
-                          disabled={lvl4Status === 'correct'}
-                          onClick={() => {
-                            playSound('click');
-                            speak(t.name);
-                            setLvl4SelectedToy(t);
-                          }}
-                          className={`border-2 py-2.5 px-3 rounded-xl font-black text-base sm:text-lg text-slate-700 flex items-center justify-center gap-1 shadow-sm transition ${
-                            active ? 'ring-4 ring-blue-400 bg-blue-100 border-blue-400' : 'bg-white border-slate-200 hover:bg-blue-50'
-                          }`}
-                        >
-                          <span>{t.name}</span>
-                          <span className="text-xs text-slate-400 font-normal">({t.zh})</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            </div>
-          );
-        })()}
-      </main>
-
-      <footer className="w-full max-w-4xl text-center text-slate-400 text-xs sm:text-sm mt-4">
-        點擊喇叭圖示 🔊 或單字卡片可以聽取道地英語發音喔！
-      </footer>
-
-      {/* 過關慶祝彈窗 */}
-      {modalData && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full text-center border-8 border-amber-300 shadow-2xl">
-            <div className="text-6xl sm:text-7xl mb-4 animate-bounce">🏆</div>
-            <h2 className="text-2xl sm:text-3xl font-black text-indigo-600 mb-2">{modalData.title}</h2>
-            <p className="text-slate-600 text-base sm:text-lg mb-6 font-medium">{modalData.desc}</p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <button
-                onClick={() => { setModalData(null); setCurrentLevel(0); }}
-                className="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-6 rounded-2xl text-lg transition"
-              >
-                回主選單
-              </button>
-              {modalData.lvl < 4 && (
+              {lvl1Mode === 'learn' && (
                 <button
-                  onClick={() => startLevel(modalData.lvl + 1)}
-                  className="bg-gradient-to-r from-green-400 to-emerald-500 text-white font-bold py-3 px-6 rounded-2xl text-lg shadow-md transition"
+                  onClick={startLvl1Quiz}
+                  className="bg-emerald-500 hover:bg-emerald-600 text-white font-black px-5 py-2.5 rounded-xl shadow transition flex items-center gap-2"
                 >
-                  下一關 ➡️
+                  <Sparkles className="w-4 h-4" />
+                  <span>開始測驗 ({learnedColors.length}/7)</span>
                 </button>
               )}
             </div>
+
+            {lvl1Mode === 'learn' && (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                {COLORS.map((c) => {
+                  const learned = learnedColors.includes(c.id);
+                  return (
+                    <button
+                      key={c.id}
+                      onClick={() => handleLearnColor(c)}
+                      style={{ backgroundColor: c.hex, borderColor: c.border }}
+                      className={`rounded-3xl p-6 border-b-8 shadow-md hover:-translate-y-1 active:translate-y-0.5 transition-all flex flex-col items-center justify-center relative ${
+                        c.textDark ? 'text-gray-900' : 'text-white'
+                      }`}
+                    >
+                      {learned && (
+                        <span className="absolute top-3 right-3 bg-white/90 text-emerald-600 rounded-full p-1 shadow">
+                          <CheckCircle2 className="w-4 h-4" />
+                        </span>
+                      )}
+                      <Volume2 className="w-7 h-7 mb-2 opacity-90" />
+                      <span className="text-2xl font-black tracking-wide">{c.name}</span>
+                      <span className="text-xs font-bold opacity-85 mt-1">{c.zh}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {lvl1Mode === 'quiz' && activeLvl1Q && (
+              <div className="text-center py-4">
+                <div className="inline-flex items-center gap-2 bg-amber-100 text-amber-800 font-black text-xs px-3 py-1 rounded-full mb-4">
+                  <span>第 {lvl1QuizIdx + 1} / {lvl1QuizList.length} 題</span>
+                  <span>•</span>
+                  <span>{activeLvl1Q.type === 'listen' ? '聽音辨色' : '單字拼寫'}</span>
+                </div>
+
+                {/* 題型 A：聽音辨色 */}
+                {activeLvl1Q.type === 'listen' && (
+                  <>
+                    <div className="mb-6">
+                      <button
+                        onClick={() => speak(activeLvl1Q.color.name)}
+                        className="inline-flex items-center gap-3 bg-orange-500 hover:bg-orange-600 text-white font-black text-xl px-8 py-4 rounded-2xl shadow-lg transition"
+                      >
+                        <Volume2 className="w-7 h-7" />
+                        <span>再聽一次發音</span>
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-2xl mx-auto">
+                      {COLORS.map((c) => (
+                        <button
+                          key={c.id}
+                          onClick={() => handleLvl1ListenAnswer(c)}
+                          style={{ backgroundColor: c.hex }}
+                          className="h-24 rounded-2xl shadow-md hover:scale-105 transition border-4 border-white"
+                          aria-label={c.name}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {/* 題型 B：看色拼字 */}
+                {activeLvl1Q.type === 'spell' && (
+                  <div className="max-w-xl mx-auto">
+                    <div className="flex flex-col items-center mb-6">
+                      <div
+                        style={{ backgroundColor: activeLvl1Q.color.hex }}
+                        className="w-28 h-28 rounded-3xl shadow-lg border-4 border-white mb-3 flex items-center justify-center"
+                      >
+                        <button
+                          onClick={() => speak(activeLvl1Q.color.name)}
+                          className="bg-white/90 hover:bg-white text-gray-800 p-3 rounded-full shadow transition"
+                          title="聽發音"
+                        >
+                          <Volume2 className="w-6 h-6" />
+                        </button>
+                      </div>
+                      <span className="text-sm font-black text-gray-500">
+                        提示：{activeLvl1Q.color.zh}（共 {activeLvl1Q.color.name.length} 個字母）
+                      </span>
+                    </div>
+
+                    {/* 拼字填空槽 */}
+                    <div className="flex flex-wrap items-center justify-center gap-2 mb-6 min-h-[4rem]">
+                      {Array.from({ length: activeLvl1Q.color.name.length }).map((_, idx) => {
+                        const chosen = spellSelected[idx];
+                        return (
+                          <button
+                            key={idx}
+                            onClick={() => chosen && handleRemoveSpellTile(idx)}
+                            className={`w-12 h-14 md:w-14 md:h-16 rounded-2xl font-black text-2xl md:text-3xl flex items-center justify-center border-b-4 transition-all ${
+                              chosen
+                                ? 'bg-indigo-600 text-white border-indigo-800 shadow-md hover:bg-indigo-500 cursor-pointer'
+                                : 'bg-gray-100 text-gray-400 border-gray-300 border-dashed cursor-default'
+                            }`}
+                          >
+                            {chosen ? chosen.char : '_'}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* 打亂的字母按鈕池 */}
+                    <div className="flex flex-wrap items-center justify-center gap-2.5 mb-5">
+                      {spellPool.map((tile) => (
+                        <button
+                          key={tile.id}
+                          disabled={tile.used || lvl1Locked}
+                          onClick={() => handlePickSpellTile(tile)}
+                          className={`w-12 h-14 md:w-14 md:h-16 rounded-2xl font-black text-2xl transition-all border-b-4 ${
+                            tile.used
+                              ? 'bg-gray-100 text-gray-300 border-gray-200 scale-95 cursor-not-allowed'
+                              : 'bg-amber-400 hover:bg-amber-300 text-gray-900 border-amber-600 shadow-md active:translate-y-0.5'
+                          }`}
+                        >
+                          {tile.char}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex justify-center gap-3">
+                      <button
+                        onClick={handleClearSpell}
+                        disabled={lvl1Locked || spellSelected.length === 0}
+                        className="inline-flex items-center gap-1.5 text-xs font-black bg-gray-100 hover:bg-gray-200 disabled:opacity-40 text-gray-700 px-4 py-2 rounded-xl transition"
+                      >
+                        <Delete className="w-4 h-4" />
+                        <span>清除重拼</span>
+                      </button>
+                      <button
+                        onClick={() => speak(activeLvl1Q.color.name)}
+                        className="inline-flex items-center gap-1.5 text-xs font-black bg-sky-100 hover:bg-sky-200 text-sky-700 px-4 py-2 rounded-xl transition"
+                      >
+                        <Volume2 className="w-4 h-4" />
+                        <span>聽發音提示</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {lvl1Feedback === 'correct' && (
+                  <p className="mt-5 text-emerald-600 font-black text-lg animate-bounce">
+                    🎉 Awesome! It&apos;s {activeLvl1Q.color.name}!
+                  </p>
+                )}
+                {lvl1Feedback === 'wrong' && (
+                  <p className="mt-5 text-rose-500 font-black text-base">
+                    ❌ 再試一次喔！仔細聽發音看看！
+                  </p>
+                )}
+              </div>
+            )}
+
+            {lvl1Mode === 'done' && (
+              <div className="text-center py-8">
+                <p className="text-2xl font-black text-emerald-600 mb-4">
+                  🌟 第一關過關！你已經能聽懂並拼出所有顏色單字了！
+                </p>
+                <div className="flex justify-center gap-3">
+                  <button
+                    onClick={() => setLvl1Mode('learn')}
+                    className="bg-gray-200 hover:bg-gray-300 text-gray-800 font-black px-5 py-3 rounded-xl"
+                  >
+                    重新複習色卡
+                  </button>
+                  <button
+                    onClick={() => setActiveLevel(2)}
+                    className="bg-orange-500 hover:bg-orange-600 text-white font-black px-6 py-3 rounded-xl shadow"
+                  >
+                    前往第二關 →
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        )}
+
+        {/* ================= 第二關畫面：文法句型 ================= */}
+        {activeLevel === 2 && (
+          <div className="bg-white rounded-[2rem] p-6 md:p-8 shadow-xl border-4 border-sky-100">
+            <h2 className="text-2xl font-black text-gray-800 mb-1">Level 2: Grammar Practice</h2>
+            <p className="text-sm font-bold text-gray-500 mb-6">
+              練習句型問答：&quot;What color is it?&quot; → &quot;It&apos;s ___.&quot;
+            </p>
+
+            {!lvl2Done ? (
+              <div className="max-w-xl mx-auto text-center">
+                <div className="bg-sky-50 border-2 border-sky-200 rounded-3xl p-6 mb-6">
+                  <button
+                    onClick={() => speak('What color is it?')}
+                    className="inline-flex items-center gap-2 bg-sky-500 hover:bg-sky-600 text-white font-black px-5 py-2 rounded-full text-base mb-5 shadow"
+                  >
+                    <Volume2 className="w-5 h-5" />
+                    <span>What color is it?</span>
+                  </button>
+
+                  <div
+                    style={{ backgroundColor: lvl2Questions[lvl2Idx].hex }}
+                    className="w-32 h-32 rounded-3xl mx-auto shadow-lg border-4 border-white mb-5"
+                  />
+
+                  <div className="text-2xl md:text-3xl font-black text-gray-800">
+                    It&apos;s{' '}
+                    <span className="inline-block min-w-[110px] border-b-4 border-sky-500 text-sky-600 px-2">
+                      {lvl2Selected ? lvl2Selected.name : '______'}
+                    </span>
+                    .
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {COLORS.map((c) => (
+                    <button
+                      key={c.id}
+                      onClick={() => handleLvl2Choice(c)}
+                      className="bg-gray-100 hover:bg-sky-100 border-2 border-gray-200 hover:border-sky-400 text-gray-800 font-black py-3 px-4 rounded-2xl transition text-lg"
+                    >
+                      {c.name}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs font-bold text-gray-400 mt-4">
+                  Question {lvl2Idx + 1} of {lvl2Questions.length}
+                </p>
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <p className="text-2xl font-black text-sky-600 mb-4">
+                  🎉 第二關過關！你已經熟練掌握 &quot;It&apos;s ___.&quot; 句型！
+                </p>
+                <button
+                  onClick={() => setActiveLevel(3)}
+                  className="bg-orange-500 hover:bg-orange-600 text-white font-black px-6 py-3 rounded-xl shadow"
+                >
+                  前往第三關：混合顏色 →
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ================= 第三關畫面：混合顏色 ================= */}
+        {activeLevel === 3 && (
+          <div className="bg-white rounded-[2rem] p-6 md:p-8 shadow-xl border-4 border-purple-100">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
+              <div>
+                <h2 className="text-2xl font-black text-gray-800 flex items-center gap-2">
+                  <FlaskConical className="w-7 h-7 text-purple-600" />
+                  <span>Level 3: Color Mixing Lab</span>
+                </h2>
+                <p className="text-sm font-bold text-gray-500">
+                  點選兩種原色放入調色盤，調配出 orange、green 和 purple！（已發現 {discoveredMixes.length}/3 種）
+                </p>
+              </div>
+              <button
+                onClick={resetMixer}
+                className="inline-flex items-center gap-1.5 text-sm font-bold bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-xl"
+              >
+                <RotateCcw className="w-4 h-4" />
+                <span>清空調色盤</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-4 bg-purple-50/70 border-2 border-purple-200 rounded-3xl p-6 mb-8">
+              <div
+                style={{ backgroundColor: slotA ? slotA.hex : '#F1F5F9' }}
+                className="w-24 h-24 rounded-3xl border-4 border-dashed border-purple-300 flex items-center justify-center font-black text-lg shadow-inner"
+              >
+                <span className={slotA && slotA.id !== 'yellow' ? 'text-white' : 'text-gray-600'}>
+                  {slotA ? slotA.name : '?'}
+                </span>
+              </div>
+
+              <span className="text-3xl font-black text-purple-500">+</span>
+
+              <div
+                style={{ backgroundColor: slotB ? slotB.hex : '#F1F5F9' }}
+                className="w-24 h-24 rounded-3xl border-4 border-dashed border-purple-300 flex items-center justify-center font-black text-lg shadow-inner"
+              >
+                <span className={slotB && slotB.id !== 'yellow' ? 'text-white' : 'text-gray-600'}>
+                  {slotB ? slotB.name : '?'}
+                </span>
+              </div>
+
+              <span className="text-3xl font-black text-purple-500">=</span>
+
+              <div
+                style={{ backgroundColor: mixResult ? mixResult.hex : '#E2E8F0' }}
+                className="w-28 h-28 rounded-full border-4 border-white shadow-lg flex flex-col items-center justify-center transition-all"
+              >
+                <span className={`font-black text-lg ${mixResult && mixResult.name !== 'yellow' ? 'text-white' : 'text-gray-700'}`}>
+                  {mixResult ? mixResult.name : 'Result'}
+                </span>
+                {mixResult && (
+                  <span className={`text-xs font-bold ${mixResult.name !== 'yellow' ? 'text-white/90' : 'text-gray-600'}`}>
+                    {mixResult.zh}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {mixResult && (
+              <div className="text-center mb-6">
+                <p className="text-xl font-black text-purple-700">
+                  ✨ {slotA.name} + {slotB.name} = {mixResult.name}!
+                </p>
+              </div>
+            )}
+
+            <div className="flex justify-center gap-4 mb-6">
+              {PRIMARY_COLORS.map((p) => (
+                <button
+                  key={p.id}
+                  onClick={() => handleSelectPrimary(p)}
+                  style={{ backgroundColor: p.hex }}
+                  className={`px-7 py-4 rounded-2xl font-black text-xl shadow-md hover:scale-105 transition ${
+                    p.id === 'yellow' ? 'text-gray-900' : 'text-white'
+                  }`}
+                >
+                  + {p.name}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap justify-center gap-3 pt-4 border-t border-gray-100">
+              {MIX_RECIPES.map((r) => {
+                const unlocked = discoveredMixes.includes(r.result);
+                return (
+                  <span
+                    key={r.result}
+                    style={{ backgroundColor: unlocked ? r.hex : '#F3F4F6' }}
+                    className={`px-4 py-1.5 rounded-full text-xs font-black ${
+                      unlocked ? 'text-white shadow' : 'text-gray-400'
+                    }`}
+                  >
+                    {unlocked ? `✓ ${r.result} (${r.zh})` : `🔒 ${r.pair[0]} + ${r.pair[1]}`}
+                  </span>
+                );
+              })}
+            </div>
+
+            {discoveredMixes.length === 3 && (
+              <div className="text-center mt-6">
+                <button
+                  onClick={() => setActiveLevel(4)}
+                  className="bg-orange-500 hover:bg-orange-600 text-white font-black px-6 py-3 rounded-xl shadow"
+                >
+                  前往第四關：顏色與玩具問答 →
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ================= 第四關畫面：顏色與玩具問答 ================= */}
+        {activeLevel === 4 && (
+          <div className="bg-white rounded-[2rem] p-6 md:p-8 shadow-xl border-4 border-emerald-100">
+            <h2 className="text-2xl font-black text-gray-800 mb-1">Level 4: Color &amp; Toy Q&amp;A</h2>
+            <p className="text-sm font-bold text-gray-500 mb-6">
+              觀察圖片中的玩具與顏色，完成英文句子！
+            </p>
+
+            {!lvl4Done && currentLvl4 ? (
+              <div className="max-w-2xl mx-auto text-center">
+                <div className="bg-emerald-50/70 border-2 border-emerald-200 rounded-3xl p-6 mb-6">
+                  <div className="flex flex-wrap justify-center gap-2 mb-4">
+                    <button
+                      onClick={() => speak('What is it?')}
+                      className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm px-4 py-2 rounded-full shadow"
+                    >
+                      <HelpCircle className="w-4 h-4" />
+                      <span>What is it?</span>
+                    </button>
+                    <button
+                      onClick={() => speak('What color is it?')}
+                      className="inline-flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 text-white font-black text-sm px-4 py-2 rounded-full shadow"
+                    >
+                      <Volume2 className="w-4 h-4" />
+                      <span>What color is it?</span>
+                    </button>
+                  </div>
+
+                  <div className="my-4">
+                    <ToyIllustration toyId={currentLvl4.toy.id} colorHex={currentLvl4.color.hex} />
+                  </div>
+
+                  <div className="text-2xl md:text-3xl font-black text-gray-800 mt-4">
+                    It&apos;s a{' '}
+                    <span
+                      className={`inline-block min-w-[95px] border-b-4 px-2 ${
+                        pickedColor
+                          ? pickedColor.id === currentLvl4.color.id
+                            ? 'border-emerald-500 text-emerald-600'
+                            : 'border-rose-500 text-rose-500'
+                          : 'border-gray-400 text-gray-400'
+                      }`}
+                    >
+                      {pickedColor ? pickedColor.name : 'color'}
+                    </span>{' '}
+                    <span
+                      className={`inline-block min-w-[95px] border-b-4 px-2 ${
+                        pickedToy
+                          ? pickedToy.id === currentLvl4.toy.id
+                            ? 'border-emerald-500 text-emerald-600'
+                            : 'border-rose-500 text-rose-500'
+                          : 'border-gray-400 text-gray-400'
+                      }`}
+                    >
+                      {pickedToy ? pickedToy.name : 'toy'}
+                    </span>
+                    .
+                  </div>
+                </div>
+
+                {/* 雙重選擇區 */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
+                  <div className="bg-gray-50 p-4 rounded-2xl border border-gray-200">
+                    <p className="text-xs font-black uppercase tracking-wider text-gray-500 mb-3">
+                      1. Choose the Color (選擇顏色)
+                    </p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {currentLvl4.colorChoices.map((c) => {
+                        const isSelected = pickedColor && pickedColor.id === c.id;
+                        return (
+                          <button
+                            key={c.id}
+                            disabled={lvl4Transitioning}
+                            onClick={() => handleLvl4PickColor(c)}
+                            className={`py-2.5 px-2 rounded-xl font-black text-sm border-2 transition ${
+                              isSelected
+                                ? 'border-emerald-600 bg-emerald-100 text-emerald-900'
+                                : 'border-gray-200 bg-white hover:border-emerald-400 text-gray-800'
+                            }`}
+                          >
+                            {c.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="bg-gray-50 p-4 rounded-2xl border border-gray-200">
+                    <p className="text-xs font-black uppercase tracking-wider text-gray-500 mb-3">
+                      2. Choose the Toy (選擇玩具)
+                    </p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {currentLvl4.toyChoices.map((t) => {
+                        const isSelected = pickedToy && pickedToy.id === t.id;
+                        return (
+                          <button
+                            key={t.id}
+                            disabled={lvl4Transitioning}
+                            onClick={() => handleLvl4PickToy(t)}
+                            className={`py-2.5 px-2 rounded-xl font-black text-sm border-2 transition ${
+                              isSelected
+                                ? 'border-emerald-600 bg-emerald-100 text-emerald-900'
+                                : 'border-gray-200 bg-white hover:border-emerald-400 text-gray-800'
+                            }`}
+                          >
+                            {t.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                <p className="text-xs font-bold text-gray-400 mt-5">
+                  Toy Challenge {lvl4Index + 1} of {lvl4Questions.length}
+                </p>
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <Trophy className="w-16 h-16 text-amber-500 mx-auto mb-3" />
+                <h3 className="text-3xl font-black text-gray-900 mb-2">
+                  Congratulations! 全部挑戰完成！
+                </h3>
+                <p className="text-gray-600 font-bold mb-6">
+                  你的最終總分是 <span className="text-orange-600 font-black">{score}</span> 分！
+                </p>
+                <button
+                  onClick={restartLvl4}
+                  className="bg-emerald-500 hover:bg-emerald-600 text-white font-black px-6 py-3 rounded-xl shadow"
+                >
+                  再玩一次第四關
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
