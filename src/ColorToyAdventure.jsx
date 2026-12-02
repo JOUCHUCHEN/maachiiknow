@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Volume2, CheckCircle2, Sparkles, ArrowRight, RotateCcw, Trophy, Palette, Delete } from 'lucide-react';
+import { Volume2, CheckCircle2, Sparkles, ArrowRight, RotateCcw, Trophy, Palette, Delete, Star } from 'lucide-react';
 
 const COLORS = [
-  { id: 'yellow', name: 'yellow', zh: '黃色', hex: '#FACC15', bg: 'bg-yellow-400', border: 'border-yellow-500', text: 'text-yellow-950', lightBg: 'bg-yellow-50' },
-  { id: 'pink', name: 'pink', zh: '粉紅色', hex: '#F472B6', bg: 'bg-pink-400', border: 'border-pink-500', text: 'text-white', lightBg: 'bg-pink-50' },
-  { id: 'red', name: 'red', zh: '紅色', hex: '#EF4444', bg: 'bg-red-500', border: 'border-red-600', text: 'text-white', lightBg: 'bg-red-50' },
-  { id: 'green', name: 'green', zh: '綠色', hex: '#22C55E', bg: 'bg-green-500', border: 'border-green-600', text: 'text-white', lightBg: 'bg-green-50' },
-  { id: 'blue', name: 'blue', zh: '藍色', hex: '#3B82F6', bg: 'bg-blue-500', border: 'border-blue-600', text: 'text-white', lightBg: 'bg-blue-50' },
-  { id: 'purple', name: 'purple', zh: '紫色', hex: '#A855F7', bg: 'bg-purple-500', border: 'border-purple-600', text: 'text-white', lightBg: 'bg-purple-50' },
-  { id: 'orange', name: 'orange', zh: '橘色', hex: '#F97316', bg: 'bg-orange-500', border: 'border-orange-600', text: 'text-white', lightBg: 'bg-orange-50' },
+  { id: 'yellow', name: 'yellow', hex: '#FACC15', bg: 'bg-yellow-400', border: 'border-yellow-500', text: 'text-yellow-950', lightBg: 'bg-yellow-50' },
+  { id: 'pink', name: 'pink', hex: '#F472B6', bg: 'bg-pink-400', border: 'border-pink-500', text: 'text-white', lightBg: 'bg-pink-50' },
+  { id: 'red', name: 'red', hex: '#EF4444', bg: 'bg-red-500', border: 'border-red-600', text: 'text-white', lightBg: 'bg-red-50' },
+  { id: 'green', name: 'green', hex: '#22C55E', bg: 'bg-green-500', border: 'border-green-600', text: 'text-white', lightBg: 'bg-green-50' },
+  { id: 'blue', name: 'blue', hex: '#3B82F6', bg: 'bg-blue-500', border: 'border-blue-600', text: 'text-white', lightBg: 'bg-blue-50' },
+  { id: 'purple', name: 'purple', hex: '#A855F7', bg: 'bg-purple-500', border: 'border-purple-600', text: 'text-white', lightBg: 'bg-purple-50' },
+  { id: 'orange', name: 'orange', hex: '#F97316', bg: 'bg-orange-500', border: 'border-orange-600', text: 'text-white', lightBg: 'bg-orange-50' },
 ];
 
 const MIX_RECIPES = [
@@ -18,21 +18,37 @@ const MIX_RECIPES = [
 ];
 
 const TOYS = [
-  { id: 'yo-yo', name: 'yo-yo', zh: '溜溜球' },
-  { id: 'ball', name: 'ball', zh: '球' },
-  { id: 'doll', name: 'doll', zh: '洋娃娃' },
-  { id: 'car', name: 'car', zh: '汽車' },
-  { id: 'kite', name: 'kite', zh: '風箏' },
-  { id: 'robot', name: 'robot', zh: '機器人' },
+  { id: 'yo-yo', name: 'yo-yo' },
+  { id: 'ball', name: 'ball' },
+  { id: 'doll', name: 'doll' },
+  { id: 'car', name: 'car' },
+  { id: 'kite', name: 'kite' },
+  { id: 'robot', name: 'robot' },
 ];
 
 function shuffleArray(arr) {
   const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
+  for (let i = copy.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
+}
+
+function getScrambledLetters(word) {
+  const base = word.split('').map((char, idx) => ({
+    id: `${word}-${idx}-${Math.random()}`,
+    char,
+    used: false,
+  }));
+  if (word.length <= 1) return base;
+  let shuffled = shuffleArray(base);
+  let attempts = 0;
+  while (shuffled.map((t) => t.char).join('') === word && attempts < 10) {
+    shuffled = shuffleArray(base);
+    attempts += 1;
+  }
+  return shuffled;
 }
 
 function ToyIllustration({ toyId, hexColor }) {
@@ -107,20 +123,22 @@ function ToyIllustration({ toyId, hexColor }) {
 export default function ColorToyAdventure() {
   const [activeLevel, setActiveLevel] = useState(1);
   const [completedLevels, setCompletedLevels] = useState([]);
+  const [levelStars, setLevelStars] = useState({ 1: 0, 2: 0, 3: 0, 4: 0 });
   const audioCtxRef = useRef(null);
 
-  // Level 1 states: Explore + Listening Quiz + Spelling Quiz
+  // Level 1 states: Explore + Listening + Spelling + Unscramble
   const [exploredColors, setExploredColors] = useState([]);
-  const [lvl1Mode, setLvl1Mode] = useState('explore'); // 'explore' | 'listen' | 'spell'
+  const [lvl1Mode, setLvl1Mode] = useState('explore'); // 'explore' | 'listen' | 'spell' | 'unscramble'
   const [lvl1QuizTarget, setLvl1QuizTarget] = useState(COLORS[0]);
   const [lvl1QuizScore, setLvl1QuizScore] = useState(0);
   const [lvl1Feedback, setLvl1Feedback] = useState(null);
 
-  // Level 1 Spelling states
+  // Level 1 Spelling & Unscramble shared states
   const [lvl1SpellTarget, setLvl1SpellTarget] = useState(COLORS[0]);
   const [lvl1SpellInput, setLvl1SpellInput] = useState([]);
   const [lvl1SpellPool, setLvl1SpellPool] = useState([]);
   const [lvl1SpellScore, setLvl1SpellScore] = useState(0);
+  const [lvl1UnscrambleScore, setLvl1UnscrambleScore] = useState(0);
   const [lvl1SpellFeedback, setLvl1SpellFeedback] = useState(null);
 
   // Level 2 states: Grammar "What color is it? It's ___."
@@ -129,19 +147,38 @@ export default function ColorToyAdventure() {
   const [lvl2Selected, setLvl2Selected] = useState(null);
   const [lvl2IsCorrect, setLvl2IsCorrect] = useState(false);
 
-  // Level 3 states: Color Mixing
+  // Level 3 states: Two Stages ('mix' = Mix two colors -> result, 'reverse' = Given result -> pick two colors)
+  const [lvl3SubMode, setLvl3SubMode] = useState('mix');
   const [mixSlot1, setMixSlot1] = useState(null);
   const [mixSlot2, setMixSlot2] = useState(null);
   const [mixedFound, setMixedFound] = useState([]);
   const [mixMessage, setMixMessage] = useState('Pick two primary colors (Red, Yellow, Blue) to mix!');
 
-  // Level 4 states: Toy + Color Q&A
+  // Level 3 Stage 2 (Reverse: Result -> Two Colors)
+  const [revRecipes, setRevRecipes] = useState([]);
+  const [revIndex, setRevIndex] = useState(0);
+  const [revSlot1, setRevSlot1] = useState(null);
+  const [revSlot2, setRevSlot2] = useState(null);
+  const [revSolvedList, setRevSolvedList] = useState([]);
+  const [revFeedback, setRevFeedback] = useState(null);
+
+  // Level 4 states: Toy + Color Q&A (Auto-advance on correct)
   const [lvl4Questions, setLvl4Questions] = useState([]);
   const [lvl4Index, setLvl4Index] = useState(0);
   const [lvl4ChosenColor, setLvl4ChosenColor] = useState(null);
   const [lvl4ChosenToy, setLvl4ChosenToy] = useState(null);
   const [lvl4Solved, setLvl4Solved] = useState(false);
   const [lvl4Feedback, setLvl4Feedback] = useState(null);
+
+  const addStar = useCallback((lvl, maxStars) => {
+    setLevelStars((prev) => ({
+      ...prev,
+      [lvl]: Math.min(maxStars, (prev[lvl] || 0) + 1),
+    }));
+  }, []);
+
+  const totalStars = levelStars[1] + levelStars[2] + levelStars[3] + levelStars[4];
+  const maxTotalStars = 20; // L1: 6 (2 listen + 2 spell + 2 unscramble), L2: 5, L3: 6 (3 mix + 3 reverse), L4: 3? Let's match exact counts: L1=6, L2=5, L3=6, L4=5 -> 22
 
   const playSound = useCallback((type) => {
     try {
@@ -214,6 +251,18 @@ export default function ColorToyAdventure() {
     setTimeout(() => speak('What color is it?'), 250);
   }, [speak]);
 
+  // Initialize Level 3 Reverse Stage
+  const startLevel3Reverse = useCallback(() => {
+    const ordered = shuffleArray(MIX_RECIPES);
+    setRevRecipes(ordered);
+    setRevIndex(0);
+    setRevSlot1(null);
+    setRevSlot2(null);
+    setRevFeedback(null);
+    setLvl3SubMode('reverse');
+    setTimeout(() => speak(`How do you make ${ordered[0].result}?`), 250);
+  }, [speak]);
+
   // Initialize Level 4
   const startLevel4 = useCallback(() => {
     const generated = [];
@@ -260,16 +309,48 @@ export default function ColorToyAdventure() {
     setTimeout(() => speak(nextTarget.name), 200);
   };
 
+  const setupWordChallenge = useCallback(
+    (colorObj, modeName) => {
+      setLvl1SpellTarget(colorObj);
+      setLvl1SpellInput([]);
+      setLvl1SpellPool(getScrambledLetters(colorObj.name));
+      setLvl1SpellFeedback(null);
+      setTimeout(() => {
+        if (modeName === 'unscramble') {
+          speak(`Unscramble the letters for ${colorObj.name}`);
+        } else {
+          speak(`Spell ${colorObj.name}`);
+        }
+      }, 200);
+    },
+    [speak]
+  );
+
+  const startLvl1SpellQuiz = () => {
+    const first = shuffleArray(COLORS)[0];
+    setLvl1Mode('spell');
+    setLvl1SpellScore(0);
+    setupWordChallenge(first, 'spell');
+  };
+
+  const startLvl1UnscrambleQuiz = () => {
+    const first = shuffleArray(COLORS)[0];
+    setLvl1Mode('unscramble');
+    setLvl1UnscrambleScore(0);
+    setupWordChallenge(first, 'unscramble');
+  };
+
   const handleLvl1ListenAnswer = (colorObj) => {
     if (lvl1Feedback === 'correct') return;
     if (colorObj.id === lvl1QuizTarget.id) {
       playSound('success');
       speak(`Great! ${colorObj.name}!`);
       setLvl1Feedback('correct');
+      addStar(1, 6);
       const newScore = lvl1QuizScore + 1;
       setLvl1QuizScore(newScore);
       setTimeout(() => {
-        if (newScore >= 4) {
+        if (newScore >= 2) {
           startLvl1SpellQuiz();
         } else {
           const candidates = COLORS.filter((c) => c.id !== colorObj.id);
@@ -278,32 +359,12 @@ export default function ColorToyAdventure() {
           setLvl1Feedback(null);
           speak(next.name);
         }
-      }, 1100);
+      }, 1050);
     } else {
       playSound('error');
       speak(`Try again. Find ${lvl1QuizTarget.name}.`);
       setLvl1Feedback('wrong');
     }
-  };
-
-  const setupSpellWord = useCallback((colorObj) => {
-    const letters = colorObj.name.split('').map((char, idx) => ({
-      id: `${colorObj.id}-${idx}-${Math.random()}`,
-      char,
-      used: false,
-    }));
-    setLvl1SpellTarget(colorObj);
-    setLvl1SpellInput([]);
-    setLvl1SpellPool(shuffleArray(letters));
-    setLvl1SpellFeedback(null);
-    setTimeout(() => speak(`Spell ${colorObj.name}`), 200);
-  }, [speak]);
-
-  const startLvl1SpellQuiz = () => {
-    const first = shuffleArray(COLORS)[0];
-    setLvl1Mode('spell');
-    setLvl1SpellScore(0);
-    setupSpellWord(first);
   };
 
   const handleSpellLetterClick = (tile) => {
@@ -320,28 +381,44 @@ export default function ColorToyAdventure() {
         playSound('success');
         speak(`Awesome! ${lvl1SpellTarget.name}!`);
         setLvl1SpellFeedback('correct');
-        const nextScore = lvl1SpellScore + 1;
-        setLvl1SpellScore(nextScore);
-        setTimeout(() => {
-          if (nextScore >= 4) {
-            markLevelComplete(1);
-            setLvl1Mode('explore');
-            setLvl1SpellFeedback(null);
-          } else {
-            const candidates = COLORS.filter((c) => c.id !== lvl1SpellTarget.id);
-            const nextColor = candidates[Math.floor(Math.random() * candidates.length)];
-            setupSpellWord(nextColor);
-          }
-        }, 1200);
+        addStar(1, 6);
+
+        if (lvl1Mode === 'spell') {
+          const nextScore = lvl1SpellScore + 1;
+          setLvl1SpellScore(nextScore);
+          setTimeout(() => {
+            if (nextScore >= 2) {
+              startLvl1UnscrambleQuiz();
+            } else {
+              const candidates = COLORS.filter((c) => c.id !== lvl1SpellTarget.id);
+              const nextColor = candidates[Math.floor(Math.random() * candidates.length)];
+              setupWordChallenge(nextColor, 'spell');
+            }
+          }, 1100);
+        } else {
+          const nextScore = lvl1UnscrambleScore + 1;
+          setLvl1UnscrambleScore(nextScore);
+          setTimeout(() => {
+            if (nextScore >= 2) {
+              markLevelComplete(1);
+              setLvl1Mode('explore');
+              setLvl1SpellFeedback(null);
+            } else {
+              const candidates = COLORS.filter((c) => c.id !== lvl1SpellTarget.id);
+              const nextColor = candidates[Math.floor(Math.random() * candidates.length)];
+              setupWordChallenge(nextColor, 'unscramble');
+            }
+          }, 1100);
+        }
       } else {
         playSound('error');
-        speak(`Oops! Try spelling ${lvl1SpellTarget.name} again.`);
+        speak(`Oops! Try ${lvl1SpellTarget.name} again.`);
         setLvl1SpellFeedback('wrong');
         setTimeout(() => {
           setLvl1SpellInput([]);
           setLvl1SpellPool((prev) => prev.map((t) => ({ ...t, used: false })));
           setLvl1SpellFeedback(null);
-        }, 900);
+        }, 850);
       }
     }
   };
@@ -355,6 +432,14 @@ export default function ColorToyAdventure() {
     setLvl1SpellFeedback(null);
   };
 
+  const handleReshuffleTiles = () => {
+    if (lvl1SpellFeedback === 'correct') return;
+    playSound('pop');
+    setLvl1SpellInput([]);
+    setLvl1SpellPool(getScrambledLetters(lvl1SpellTarget.name));
+    setLvl1SpellFeedback(null);
+  };
+
   // --- Level 2 Handlers ---
   const currentLvl2Q = lvl2Questions[lvl2Index] || COLORS[0];
 
@@ -364,6 +449,7 @@ export default function ColorToyAdventure() {
     if (colorObj.id === currentLvl2Q.id) {
       playSound('success');
       setLvl2IsCorrect(true);
+      addStar(2, 5);
       speak(`It's ${colorObj.name}.`);
     } else {
       playSound('error');
@@ -385,7 +471,7 @@ export default function ColorToyAdventure() {
     }
   };
 
-  // --- Level 3 Handlers ---
+  // --- Level 3 Stage 1 (Mix -> Result) ---
   const primaryColors = COLORS.filter((c) => ['red', 'yellow', 'blue'].includes(c.id));
 
   const handlePickMixColor = (colorId) => {
@@ -411,11 +497,11 @@ export default function ColorToyAdventure() {
         setMixMessage(`✨ ${sentence}`);
         speak(sentence);
         setMixedFound((prev) => {
-          const updated = prev.includes(recipe.id) ? prev : [...prev, recipe.id];
-          if (updated.length === MIX_RECIPES.length) {
-            markLevelComplete(3);
+          if (!prev.includes(recipe.id)) {
+            addStar(3, 6);
+            return [...prev, recipe.id];
           }
-          return updated;
+          return prev;
         });
       }
     } else {
@@ -436,7 +522,75 @@ export default function ColorToyAdventure() {
       ? MIX_RECIPES.find((r) => r.pair.includes(mixSlot1) && r.pair.includes(mixSlot2))
       : null;
 
-  // --- Level 4 Handlers (Fixed progression bug) ---
+  // --- Level 3 Stage 2 (Result -> Two Colors) ---
+  const currentRevRecipe = revRecipes[revIndex] || MIX_RECIPES[0];
+
+  const handlePickRevColor = (colorId) => {
+    if (revFeedback === 'correct') return;
+    playSound('pop');
+    speak(colorId);
+
+    if (!revSlot1) {
+      setRevSlot1(colorId);
+      setRevFeedback(null);
+      return;
+    }
+
+    if (revSlot1 === colorId) {
+      setRevFeedback('same');
+      speak('Pick two different colors!');
+      return;
+    }
+
+    setRevSlot2(colorId);
+    const isMatch =
+      currentRevRecipe.pair.includes(revSlot1) && currentRevRecipe.pair.includes(colorId);
+
+    if (isMatch) {
+      playSound('success');
+      setRevFeedback('correct');
+      speak(`Yes! ${revSlot1} and ${colorId} make ${currentRevRecipe.result}!`);
+      setRevSolvedList((prev) => {
+        if (!prev.includes(currentRevRecipe.id)) {
+          addStar(3, 6);
+          return [...prev, currentRevRecipe.id];
+        }
+        return prev;
+      });
+
+      setTimeout(() => {
+        if (revIndex + 1 >= revRecipes.length) {
+          markLevelComplete(3);
+          setRevFeedback('all_done');
+        } else {
+          const nextIdx = revIndex + 1;
+          setRevIndex(nextIdx);
+          setRevSlot1(null);
+          setRevSlot2(null);
+          setRevFeedback(null);
+          speak(`How do you make ${revRecipes[nextIdx].result}?`);
+        }
+      }, 1300);
+    } else {
+      playSound('error');
+      setRevFeedback('wrong');
+      speak(`Not quite! Try again to make ${currentRevRecipe.result}.`);
+      setTimeout(() => {
+        setRevSlot1(null);
+        setRevSlot2(null);
+        setRevFeedback(null);
+      }, 950);
+    }
+  };
+
+  const resetRevSlots = () => {
+    if (revFeedback === 'correct') return;
+    setRevSlot1(null);
+    setRevSlot2(null);
+    setRevFeedback(null);
+  };
+
+  // --- Level 4 Handlers (Auto-advance on correct) ---
   const currentLvl4Q = lvl4Questions[lvl4Index] || { color: COLORS[0], toy: TOYS[0] };
 
   const evaluateLvl4Selection = (pickedColor, pickedToy) => {
@@ -445,7 +599,23 @@ export default function ColorToyAdventure() {
       playSound('success');
       setLvl4Solved(true);
       setLvl4Feedback('correct');
+      addStar(4, 5);
       speak(`It's a ${pickedColor} ${pickedToy}!`);
+
+      setTimeout(() => {
+        if (lvl4Index + 1 >= lvl4Questions.length) {
+          markLevelComplete(4);
+          setLvl4Feedback('finished');
+        } else {
+          const nextIdx = lvl4Index + 1;
+          setLvl4Index(nextIdx);
+          setLvl4ChosenColor(null);
+          setLvl4ChosenToy(null);
+          setLvl4Solved(false);
+          setLvl4Feedback(null);
+          speak('What is it? What color is it?');
+        }
+      }, 1450);
     } else {
       playSound('error');
       setLvl4Feedback('wrong');
@@ -471,30 +641,19 @@ export default function ColorToyAdventure() {
     evaluateLvl4Selection(lvl4ChosenColor, toyId);
   };
 
-  const handleLvl4Next = () => {
-    if (lvl4Index + 1 >= lvl4Questions.length) {
-      playSound('success');
-      markLevelComplete(4);
-      setLvl4Feedback('finished');
-    } else {
-      const nextIdx = lvl4Index + 1;
-      setLvl4Index(nextIdx);
-      setLvl4ChosenColor(null);
-      setLvl4ChosenToy(null);
-      setLvl4Solved(false);
-      setLvl4Feedback(null);
-      speak('What is it? What color is it?');
-    }
-  };
-
   return (
     <div className="min-h-screen bg-gradient-to-b from-amber-50 via-rose-50 to-sky-50 py-8 px-4 font-sans">
       <div className="max-w-4xl mx-auto">
-        {/* Header */}
+        {/* Header + Total Star Counter */}
         <div className="text-center mb-6">
-          <span className="inline-flex items-center gap-2 bg-white border-2 border-pink-200 text-pink-600 px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-wider shadow-sm mb-3">
-            <Palette size={16} /> Interactive English Game
-          </span>
+          <div className="flex flex-wrap items-center justify-center gap-3 mb-3">
+            <span className="inline-flex items-center gap-2 bg-white border-2 border-pink-200 text-pink-600 px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-wider shadow-sm">
+              <Palette size={16} /> Interactive English Game
+            </span>
+            <span className="inline-flex items-center gap-1.5 bg-amber-400 text-amber-950 border-2 border-amber-500 px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-wider shadow-sm">
+              <Star size={16} className="fill-amber-950" /> Total Stars: {totalStars} / 22
+            </span>
+          </div>
           <h1 className="text-3xl md:text-4xl font-black text-gray-900 tracking-tight">
             🎨 Color &amp; Toy Adventure
           </h1>
@@ -503,16 +662,17 @@ export default function ColorToyAdventure() {
           </p>
         </div>
 
-        {/* Level Tabs */}
+        {/* Level Tabs with Per-Level Star Counters */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
           {[
-            { num: 1, title: 'Level 1', sub: 'Colors & Spelling' },
-            { num: 2, title: 'Level 2', sub: 'What color is it?' },
-            { num: 3, title: 'Level 3', sub: 'Mix Colors' },
-            { num: 4, title: 'Level 4', sub: 'Color + Toys' },
+            { num: 1, title: 'Level 1', sub: 'Colors & Letters', max: 6 },
+            { num: 2, title: 'Level 2', sub: 'What color is it?', max: 5 },
+            { num: 3, title: 'Level 3', sub: 'Mix Colors', max: 6 },
+            { num: 4, title: 'Level 4', sub: 'Color + Toys', max: 5 },
           ].map((lvl) => {
             const isActive = activeLevel === lvl.num;
             const isDone = completedLevels.includes(lvl.num);
+            const earned = levelStars[lvl.num] || 0;
             return (
               <button
                 key={lvl.num}
@@ -528,11 +688,20 @@ export default function ColorToyAdventure() {
                   <span className={`text-xs font-black uppercase ${isActive ? 'text-pink-100' : 'text-pink-600'}`}>
                     {lvl.title}
                   </span>
+                  <span
+                    className={`inline-flex items-center gap-1 text-xs font-black px-2 py-0.5 rounded-full ${
+                      isActive ? 'bg-white/20 text-yellow-200' : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    <Star size={12} className="fill-current" /> {earned}/{lvl.max}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between mt-1.5">
+                  <span className="font-black text-sm md:text-base">{lvl.sub}</span>
                   {isDone && (
                     <CheckCircle2 size={18} className={isActive ? 'text-yellow-300' : 'text-emerald-500'} />
                   )}
                 </div>
-                <span className="font-black text-sm md:text-base mt-1">{lvl.sub}</span>
               </button>
             );
           })}
@@ -547,44 +716,56 @@ export default function ColorToyAdventure() {
                 <div>
                   <h2 className="text-2xl font-black text-gray-900">Level 1: Meet the Colors</h2>
                   <p className="text-sm font-bold text-gray-500">
-                    {lvl1Mode === 'explore' && 'Click each color card to listen & learn!'}
-                    {lvl1Mode === 'listen' && `Part 1 — Listening Quiz (${lvl1QuizScore}/4)`}
-                    {lvl1Mode === 'spell' && `Part 2 — Spelling Quiz (${lvl1SpellScore}/4)`}
+                    {lvl1Mode === 'explore' && 'Tap each color card to listen and learn!'}
+                    {lvl1Mode === 'listen' && `Step 1 — Listening Quiz (${lvl1QuizScore}/2)`}
+                    {lvl1Mode === 'spell' && `Step 2 — Spelling Quiz (${lvl1SpellScore}/2)`}
+                    {lvl1Mode === 'unscramble' && `Step 3 — Unscramble Letters (${lvl1UnscrambleScore}/2)`}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => setLvl1Mode('explore')}
-                    className={`px-3.5 py-2 rounded-xl font-black text-xs transition ${
+                    className={`px-3 py-2 rounded-xl font-black text-xs transition ${
                       lvl1Mode === 'explore'
                         ? 'bg-gray-900 text-white'
                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                     }`}
                   >
-                    1. Learn Cards ({exploredColors.length}/7)
+                    Cards ({exploredColors.length}/7)
                   </button>
                   <button
                     type="button"
                     onClick={startLvl1ListenQuiz}
-                    className={`px-3.5 py-2 rounded-xl font-black text-xs transition ${
+                    className={`px-3 py-2 rounded-xl font-black text-xs transition ${
                       lvl1Mode === 'listen'
                         ? 'bg-pink-600 text-white'
                         : 'bg-pink-100 text-pink-700 hover:bg-pink-200'
                     }`}
                   >
-                    2. Listening Quiz
+                    1. Listen
                   </button>
                   <button
                     type="button"
                     onClick={startLvl1SpellQuiz}
-                    className={`px-3.5 py-2 rounded-xl font-black text-xs transition ${
+                    className={`px-3 py-2 rounded-xl font-black text-xs transition ${
                       lvl1Mode === 'spell'
                         ? 'bg-amber-500 text-white'
                         : 'bg-amber-100 text-amber-800 hover:bg-amber-200'
                     }`}
                   >
-                    3. Spelling Quiz
+                    2. Spell
+                  </button>
+                  <button
+                    type="button"
+                    onClick={startLvl1UnscrambleQuiz}
+                    className={`px-3 py-2 rounded-xl font-black text-xs transition ${
+                      lvl1Mode === 'unscramble'
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-indigo-100 text-indigo-800 hover:bg-indigo-200'
+                    }`}
+                  >
+                    3. Unscramble
                   </button>
                 </div>
               </div>
@@ -609,7 +790,6 @@ export default function ColorToyAdventure() {
                           )}
                           <Volume2 size={24} className="mb-2 opacity-90" />
                           <span className="text-2xl font-black tracking-wide">{c.name}</span>
-                          <span className="text-xs font-bold opacity-85 mt-1">{c.zh}</span>
                         </button>
                       );
                     })}
@@ -619,7 +799,7 @@ export default function ColorToyAdventure() {
                     <p className="text-sm font-bold text-amber-900">
                       {completedLevels.includes(1)
                         ? '🎉 Level 1 Complete! Ready for Level 2?'
-                        : 'Practice all 7 colors, then complete Listening & Spelling quizzes!'}
+                        : 'Explore all 7 colors, then complete Listen, Spell & Unscramble!'}
                     </p>
                     <div className="flex gap-2">
                       <button
@@ -677,12 +857,12 @@ export default function ColorToyAdventure() {
                 </div>
               )}
 
-              {/* Mode 3: Spelling Quiz */}
-              {lvl1Mode === 'spell' && (
+              {/* Mode 3 & 4: Spelling & Unscramble Quiz */}
+              {(lvl1Mode === 'spell' || lvl1Mode === 'unscramble') && (
                 <div className="text-center max-w-xl mx-auto">
-                  <div className="flex flex-col items-center mb-6">
+                  <div className="flex flex-col items-center mb-5">
                     <div
-                      className={`w-36 h-36 rounded-3xl ${lvl1SpellTarget.bg} border-4 border-white shadow-lg flex items-center justify-center mb-3`}
+                      className={`w-36 h-36 rounded-3xl ${lvl1SpellTarget.bg} border-4 border-white shadow-lg flex flex-col items-center justify-center mb-3 gap-2`}
                     >
                       <button
                         type="button"
@@ -693,9 +873,21 @@ export default function ColorToyAdventure() {
                         <Volume2 size={26} />
                       </button>
                     </div>
-                    <p className="text-gray-600 font-bold text-sm">
-                      Spell the color word ({lvl1SpellTarget.zh})
-                    </p>
+
+                    {lvl1Mode === 'unscramble' ? (
+                      <div className="bg-indigo-50 border border-indigo-200 px-4 py-2 rounded-xl">
+                        <p className="text-xs font-black uppercase tracking-wider text-indigo-500">
+                          Scrambled Letters
+                        </p>
+                        <p className="text-xl font-black tracking-[0.35em] text-indigo-900 uppercase mt-0.5">
+                          {lvl1SpellPool.map((t) => t.char).join('')}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-gray-600 font-bold text-sm">
+                        Tap the letters in order to spell the color!
+                      </p>
+                    )}
                   </div>
 
                   {/* Letter Slots */}
@@ -723,10 +915,19 @@ export default function ColorToyAdventure() {
                       type="button"
                       onClick={handleSpellBackspace}
                       disabled={lvl1SpellInput.length === 0 || lvl1SpellFeedback === 'correct'}
-                      className="ml-2 p-3 rounded-2xl bg-gray-200 hover:bg-gray-300 disabled:opacity-40 text-gray-700 transition"
-                      title="Delete last letter"
+                      className="ml-1 p-3 rounded-2xl bg-gray-200 hover:bg-gray-300 disabled:opacity-40 text-gray-700 transition"
+                      title="Backspace"
                     >
-                      <Delete size={22} />
+                      <Delete size={20} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleReshuffleTiles}
+                      disabled={lvl1SpellFeedback === 'correct'}
+                      className="p-3 rounded-2xl bg-gray-200 hover:bg-gray-300 disabled:opacity-40 text-gray-700 transition"
+                      title="Shuffle Letters"
+                    >
+                      <RotateCcw size={20} />
                     </button>
                   </div>
 
@@ -737,7 +938,7 @@ export default function ColorToyAdventure() {
                   )}
                   {lvl1SpellFeedback === 'wrong' && (
                     <p className="text-rose-600 font-black mb-4">
-                      Try again! Listen carefully to the letters.
+                      Try again! Put the letters in the right order.
                     </p>
                   )}
 
@@ -838,113 +1039,261 @@ export default function ColorToyAdventure() {
           {/* ================= LEVEL 3 ================= */}
           {activeLevel === 3 && (
             <div className="text-center max-w-2xl mx-auto">
-              <div className="flex items-center justify-between mb-6 pb-4 border-b-2 border-gray-100 text-left">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b-2 border-gray-100 text-left">
                 <div>
                   <h2 className="text-2xl font-black text-gray-900">Level 3: Color Mixing Lab</h2>
-                  <p className="text-sm font-bold text-gray-500">Mix primary colors to discover Orange, Green &amp; Purple!</p>
+                  <p className="text-sm font-bold text-gray-500">
+                    {lvl3SubMode === 'mix'
+                      ? 'Part 1: Mix two primary colors to see the result!'
+                      : 'Part 2: Pick two colors that make the target color!'}
+                  </p>
                 </div>
-                <span className="bg-purple-100 text-purple-700 font-black text-xs px-3 py-1.5 rounded-full">
-                  Discovered {mixedFound.length} / 3
-                </span>
-              </div>
-
-              {/* Mixing Equation */}
-              <div className="flex items-center justify-center gap-3 sm:gap-5 my-6">
-                <div
-                  className={`w-24 h-24 sm:w-28 sm:h-28 rounded-3xl border-4 border-dashed flex items-center justify-center font-black text-lg shadow-inner ${
-                    mixSlot1
-                      ? `${COLORS.find((c) => c.id === mixSlot1)?.bg} text-white border-white`
-                      : 'bg-gray-50 border-gray-300 text-gray-400'
-                  }`}
-                >
-                  {mixSlot1 || '?'}
-                </div>
-
-                <span className="text-3xl font-black text-gray-400">+</span>
-
-                <div
-                  className={`w-24 h-24 sm:w-28 sm:h-28 rounded-3xl border-4 border-dashed flex items-center justify-center font-black text-lg shadow-inner ${
-                    mixSlot2
-                      ? `${COLORS.find((c) => c.id === mixSlot2)?.bg} text-white border-white`
-                      : 'bg-gray-50 border-gray-300 text-gray-400'
-                  }`}
-                >
-                  {mixSlot2 || '?'}
-                </div>
-
-                <span className="text-3xl font-black text-gray-400">=</span>
-
-                <div
-                  className={`w-28 h-28 sm:w-32 sm:h-32 rounded-3xl border-4 flex flex-col items-center justify-center font-black text-xl shadow-lg transition-all ${
-                    currentMixResult
-                      ? `${COLORS.find((c) => c.id === currentMixResult.result)?.bg} text-white border-white scale-105`
-                      : 'bg-gray-100 border-gray-200 text-gray-400'
-                  }`}
-                >
-                  {currentMixResult ? (
-                    <>
-                      <Sparkles size={20} className="mb-1" />
-                      {currentMixResult.result}
-                    </>
-                  ) : (
-                    '?'
-                  )}
-                </div>
-              </div>
-
-              <p className="text-base font-black text-indigo-700 mb-6 min-h-[28px]">{mixMessage}</p>
-
-              {/* Primary Color Buttons */}
-              <div className="flex justify-center gap-4 mb-6">
-                {primaryColors.map((c) => (
+                <div className="flex gap-2">
                   <button
-                    key={c.id}
                     type="button"
-                    onClick={() => handlePickMixColor(c.id)}
-                    className={`${c.bg} ${c.text} px-6 py-4 rounded-2xl font-black text-lg shadow-md hover:scale-105 active:scale-95 transition border-4 border-white ring-2 ring-gray-200`}
+                    onClick={() => setLvl3SubMode('mix')}
+                    className={`px-3.5 py-2 rounded-xl font-black text-xs transition ${
+                      lvl3SubMode === 'mix'
+                        ? 'bg-purple-600 text-white'
+                        : 'bg-purple-100 text-purple-700 hover:bg-purple-200'
+                    }`}
                   >
-                    {c.name}
+                    Part 1: Mix ({mixedFound.length}/3)
                   </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={resetMixSlots}
-                  className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-4 rounded-2xl font-black text-sm flex items-center gap-1.5 transition"
-                >
-                  <RotateCcw size={16} /> Clear
-                </button>
+                  <button
+                    type="button"
+                    onClick={startLevel3Reverse}
+                    className={`px-3.5 py-2 rounded-xl font-black text-xs transition ${
+                      lvl3SubMode === 'reverse'
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-indigo-100 text-indigo-700 hover:bg-indigo-200'
+                    }`}
+                  >
+                    Part 2: Match Recipe ({revSolvedList.length}/3)
+                  </button>
+                </div>
               </div>
 
-              {/* Recipe Checklist */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6">
-                {MIX_RECIPES.map((r) => {
-                  const unlocked = mixedFound.includes(r.id);
-                  const resObj = COLORS.find((c) => c.id === r.result);
-                  return (
+              {/* Stage 1: Mix two colors -> Result */}
+              {lvl3SubMode === 'mix' && (
+                <div>
+                  <div className="flex items-center justify-center gap-3 sm:gap-5 my-6">
                     <div
-                      key={r.id}
-                      className={`p-3.5 rounded-2xl border-2 font-black text-sm flex items-center justify-center gap-2 ${
-                        unlocked
-                          ? `${resObj?.bg} text-white border-white shadow`
-                          : 'bg-gray-50 text-gray-400 border-gray-200'
+                      className={`w-24 h-24 sm:w-28 sm:h-28 rounded-3xl border-4 border-dashed flex items-center justify-center font-black text-lg shadow-inner ${
+                        mixSlot1
+                          ? `${COLORS.find((c) => c.id === mixSlot1)?.bg} text-white border-white`
+                          : 'bg-gray-50 border-gray-300 text-gray-400'
                       }`}
                     >
-                      {unlocked ? <CheckCircle2 size={18} /> : null}
-                      <span>{unlocked ? r.label : '??? + ??? = ???'}</span>
+                      {mixSlot1 || '?'}
                     </div>
-                  );
-                })}
-              </div>
 
-              {mixedFound.length === MIX_RECIPES.length && (
-                <div className="mt-8">
-                  <button
-                    type="button"
-                    onClick={() => setActiveLevel(4)}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-base px-8 py-3.5 rounded-2xl shadow-lg transition inline-flex items-center gap-2"
-                  >
-                    Go to Level 4: Toys! <ArrowRight size={18} />
-                  </button>
+                    <span className="text-3xl font-black text-gray-400">+</span>
+
+                    <div
+                      className={`w-24 h-24 sm:w-28 sm:h-28 rounded-3xl border-4 border-dashed flex items-center justify-center font-black text-lg shadow-inner ${
+                        mixSlot2
+                          ? `${COLORS.find((c) => c.id === mixSlot2)?.bg} text-white border-white`
+                          : 'bg-gray-50 border-gray-300 text-gray-400'
+                      }`}
+                    >
+                      {mixSlot2 || '?'}
+                    </div>
+
+                    <span className="text-3xl font-black text-gray-400">=</span>
+
+                    <div
+                      className={`w-28 h-28 sm:w-32 sm:h-32 rounded-3xl border-4 flex flex-col items-center justify-center font-black text-xl shadow-lg transition-all ${
+                        currentMixResult
+                          ? `${COLORS.find((c) => c.id === currentMixResult.result)?.bg} text-white border-white scale-105`
+                          : 'bg-gray-100 border-gray-200 text-gray-400'
+                      }`}
+                    >
+                      {currentMixResult ? (
+                        <>
+                          <Sparkles size={20} className="mb-1" />
+                          {currentMixResult.result}
+                        </>
+                      ) : (
+                        '?'
+                      )}
+                    </div>
+                  </div>
+
+                  <p className="text-base font-black text-indigo-700 mb-6 min-h-[28px]">{mixMessage}</p>
+
+                  <div className="flex justify-center gap-4 mb-6">
+                    {primaryColors.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => handlePickMixColor(c.id)}
+                        className={`${c.bg} ${c.text} px-6 py-4 rounded-2xl font-black text-lg shadow-md hover:scale-105 active:scale-95 transition border-4 border-white ring-2 ring-gray-200`}
+                      >
+                        {c.name}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={resetMixSlots}
+                      className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-4 rounded-2xl font-black text-sm flex items-center gap-1.5 transition"
+                    >
+                      <RotateCcw size={16} /> Clear
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6">
+                    {MIX_RECIPES.map((r) => {
+                      const unlocked = mixedFound.includes(r.id);
+                      const resObj = COLORS.find((c) => c.id === r.result);
+                      return (
+                        <div
+                          key={r.id}
+                          className={`p-3.5 rounded-2xl border-2 font-black text-sm flex items-center justify-center gap-2 ${
+                            unlocked
+                              ? `${resObj?.bg} text-white border-white shadow`
+                              : 'bg-gray-50 text-gray-400 border-gray-200'
+                          }`}
+                        >
+                          {unlocked ? <CheckCircle2 size={18} /> : null}
+                          <span>{unlocked ? r.label : '??? + ??? = ???'}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {mixedFound.length === MIX_RECIPES.length && (
+                    <div className="mt-8">
+                      <button
+                        type="button"
+                        onClick={startLevel3Reverse}
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white font-black text-base px-8 py-3.5 rounded-2xl shadow-lg transition inline-flex items-center gap-2"
+                      >
+                        Start Part 2: Match Recipe <ArrowRight size={18} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Stage 2: Given Result -> Pick Two Primary Colors */}
+              {lvl3SubMode === 'reverse' && (
+                <div>
+                  {lvl3SubMode === 'reverse' && revRecipes.length === 0 ? (
+                    <button
+                      type="button"
+                      onClick={startLevel3Reverse}
+                      className="bg-indigo-600 text-white font-black px-6 py-3 rounded-2xl"
+                    >
+                      Start Part 2
+                    </button>
+                  ) : (
+                    <>
+                      <div className="mb-4">
+                        <span className="bg-indigo-100 text-indigo-700 font-black text-xs px-3 py-1 rounded-full">
+                          Target {revIndex + 1} / {revRecipes.length}
+                        </span>
+                      </div>
+
+                      {/* Target Result Shown First */}
+                      <div className="flex flex-col items-center mb-6">
+                        <p className="text-sm font-black uppercase tracking-wider text-gray-500 mb-2">
+                          Goal Color
+                        </p>
+                        <div
+                          className={`w-36 h-36 rounded-[2rem] ${
+                            COLORS.find((c) => c.id === currentRevRecipe.result)?.bg
+                          } text-white border-4 border-white shadow-xl flex flex-col items-center justify-center`}
+                        >
+                          <Sparkles size={24} className="mb-1" />
+                          <span className="text-2xl font-black">{currentRevRecipe.result}</span>
+                        </div>
+                      </div>
+
+                      {/* Two Slots to Fill */}
+                      <div className="flex items-center justify-center gap-3 sm:gap-5 my-5">
+                        <div
+                          className={`w-24 h-24 rounded-3xl border-4 border-dashed flex items-center justify-center font-black text-lg ${
+                            revSlot1
+                              ? `${COLORS.find((c) => c.id === revSlot1)?.bg} text-white border-white shadow`
+                              : 'bg-gray-50 border-gray-300 text-gray-400'
+                          }`}
+                        >
+                          {revSlot1 || '?'}
+                        </div>
+
+                        <span className="text-3xl font-black text-gray-400">+</span>
+
+                        <div
+                          className={`w-24 h-24 rounded-3xl border-4 border-dashed flex items-center justify-center font-black text-lg ${
+                            revSlot2
+                              ? `${COLORS.find((c) => c.id === revSlot2)?.bg} text-white border-white shadow`
+                              : 'bg-gray-50 border-gray-300 text-gray-400'
+                          }`}
+                        >
+                          {revSlot2 || '?'}
+                        </div>
+
+                        <span className="text-3xl font-black text-gray-400">=</span>
+
+                        <div
+                          className={`w-24 h-24 rounded-3xl border-4 border-white flex items-center justify-center font-black text-lg text-white shadow ${
+                            COLORS.find((c) => c.id === currentRevRecipe.result)?.bg
+                          }`}
+                        >
+                          {currentRevRecipe.result}
+                        </div>
+                      </div>
+
+                      {revFeedback === 'wrong' && (
+                        <p className="text-rose-600 font-black mb-4">
+                          Oops! Those two colors don&apos;t make {currentRevRecipe.result}.
+                        </p>
+                      )}
+                      {revFeedback === 'same' && (
+                        <p className="text-amber-600 font-black mb-4">
+                          Pick a different second color!
+                        </p>
+                      )}
+                      {revFeedback === 'correct' && (
+                        <p className="text-emerald-600 font-black mb-4">
+                          ✨ Great job! {revSlot1} + {revSlot2} = {currentRevRecipe.result}!
+                        </p>
+                      )}
+
+                      <div className="flex justify-center gap-4 mb-6">
+                        {primaryColors.map((c) => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => handlePickRevColor(c.id)}
+                            className={`${c.bg} ${c.text} px-6 py-4 rounded-2xl font-black text-lg shadow-md hover:scale-105 active:scale-95 transition border-4 border-white ring-2 ring-gray-200`}
+                          >
+                            {c.name}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={resetRevSlots}
+                          className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-4 rounded-2xl font-black text-sm flex items-center gap-1.5 transition"
+                        >
+                          <RotateCcw size={16} /> Clear
+                        </button>
+                      </div>
+
+                      {(revFeedback === 'all_done' || revSolvedList.length === MIX_RECIPES.length) && (
+                        <div className="mt-6">
+                          <button
+                            type="button"
+                            onClick={() => setActiveLevel(4)}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-base px-8 py-3.5 rounded-2xl shadow-lg transition inline-flex items-center gap-2"
+                          >
+                            Go to Level 4: Toys! <ArrowRight size={18} />
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -967,13 +1316,13 @@ export default function ColorToyAdventure() {
                 <div className="py-8">
                   <Trophy size={64} className="mx-auto text-yellow-400 mb-4" />
                   <h3 className="text-3xl font-black text-gray-900 mb-2">Congratulations!</h3>
-                  <p className="text-gray-600 font-bold mb-6">
-                    You completed all 4 levels of Color &amp; Toy Adventure!
+                  <p className="text-gray-600 font-bold mb-2">
+                    You earned {totalStars} / 22 Stars in Color &amp; Toy Adventure!
                   </p>
                   <button
                     type="button"
                     onClick={startLevel4}
-                    className="bg-pink-600 hover:bg-pink-700 text-white font-black px-7 py-3.5 rounded-2xl shadow-lg transition inline-flex items-center gap-2"
+                    className="mt-4 bg-pink-600 hover:bg-pink-700 text-white font-black px-7 py-3.5 rounded-2xl shadow-lg transition inline-flex items-center gap-2"
                   >
                     <RotateCcw size={18} /> Play Level 4 Again
                   </button>
@@ -1014,6 +1363,11 @@ export default function ColorToyAdventure() {
                   {lvl4Feedback === 'wrong' && (
                     <p className="text-rose-600 font-black text-sm mb-4">
                       Not quite! Check both the color and the toy.
+                    </p>
+                  )}
+                  {lvl4Feedback === 'correct' && (
+                    <p className="text-emerald-600 font-black text-base mb-4">
+                      🌟 Great! It&apos;s a {lvl4ChosenColor} {lvl4ChosenToy}! Moving to next toy...
                     </p>
                   )}
 
@@ -1068,26 +1422,13 @@ export default function ColorToyAdventure() {
                                   : 'bg-white text-gray-800 border-gray-200 hover:border-sky-400'
                               }`}
                             >
-                              {t.name} <span className="text-xs opacity-70">({t.zh})</span>
+                              {t.name}
                             </button>
                           );
                         })}
                       </div>
                     </div>
                   </div>
-
-                  {lvl4Solved && (
-                    <div className="mt-6">
-                      <button
-                        type="button"
-                        onClick={handleLvl4Next}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-base px-8 py-3.5 rounded-2xl shadow-lg transition inline-flex items-center gap-2"
-                      >
-                        {lvl4Index + 1 >= lvl4Questions.length ? 'Finish Adventure!' : 'Next Toy'}{' '}
-                        <ArrowRight size={18} />
-                      </button>
-                    </div>
-                  )}
                 </>
               )}
             </div>
