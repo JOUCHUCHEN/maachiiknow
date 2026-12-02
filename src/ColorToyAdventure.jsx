@@ -524,34 +524,65 @@ export default function ColorToyAdventure() {
     setLvl1SpellFeedback(null);
   };
 
+  const verifyTypedAnswer = useCallback(
+    (rawValue) => {
+      if (lvl1TypeFeedback === 'correct') return;
+      const cleaned = rawValue.trim().toLowerCase();
+      if (!cleaned) return;
+
+      if (cleaned === lvl1TypeTarget.name.toLowerCase()) {
+        playSound('success');
+        speak(`Excellent! ${lvl1TypeTarget.name}!`);
+        setLvl1TypeFeedback('correct');
+        addStar(1, 6);
+        const nextScore = lvl1TypeScore + 1;
+        setLvl1TypeScore(nextScore);
+
+        setTimeout(() => {
+          if (nextScore >= 2) {
+            markLevelComplete(1);
+            setActiveLevel(2);
+          } else {
+            const candidates = COLORS.filter((c) => c.id !== lvl1TypeTarget.id);
+            const nextColor = candidates[Math.floor(Math.random() * candidates.length)];
+            setupTypeChallenge(nextColor);
+          }
+        }, 1250);
+      } else {
+        playSound('error');
+        speak(`Not quite. Listen and type ${lvl1TypeTarget.name}.`);
+        setLvl1TypeFeedback('wrong');
+      }
+    },
+    [
+      lvl1TypeFeedback,
+      lvl1TypeTarget,
+      lvl1TypeScore,
+      playSound,
+      speak,
+      addStar,
+      markLevelComplete,
+      setupTypeChallenge,
+    ]
+  );
+
   const handleTypeSubmit = (e) => {
     e.preventDefault();
+    verifyTypedAnswer(lvl1TypedText);
+  };
+
+  const handleDirectUnderlineInput = (e) => {
     if (lvl1TypeFeedback === 'correct') return;
-    const cleaned = lvl1TypedText.trim().toLowerCase();
-    if (!cleaned) return;
+    const lettersOnly = e.target.value.replace(/[^a-zA-Z]/g, '').slice(0, lvl1TypeTarget.name.length);
+    setLvl1TypedText(lettersOnly);
+    if (lvl1TypeFeedback === 'wrong') setLvl1TypeFeedback(null);
+  };
 
-    if (cleaned === lvl1TypeTarget.name.toLowerCase()) {
-      playSound('success');
-      speak(`Excellent! ${lvl1TypeTarget.name}!`);
-      setLvl1TypeFeedback('correct');
-      addStar(1, 6);
-      const nextScore = lvl1TypeScore + 1;
-      setLvl1TypeScore(nextScore);
-
-      setTimeout(() => {
-        if (nextScore >= 2) {
-          markLevelComplete(1);
-          setActiveLevel(2);
-        } else {
-          const candidates = COLORS.filter((c) => c.id !== lvl1TypeTarget.id);
-          const nextColor = candidates[Math.floor(Math.random() * candidates.length)];
-          setupTypeChallenge(nextColor);
-        }
-      }, 1250);
-    } else {
-      playSound('error');
-      speak(`Not quite. Listen and type ${lvl1TypeTarget.name}.`);
-      setLvl1TypeFeedback('wrong');
+  const handleDirectUnderlineKeyDown = (e) => {
+    if (lvl1TypeFeedback === 'correct') return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      verifyTypedAnswer(lvl1TypedText);
     }
   };
 
@@ -1145,20 +1176,23 @@ export default function ColorToyAdventure() {
                 </div>
               )}
 
-              {/* Mode 4: Word Memorization & Keyboard Typing with Letter Count Underlines */}
+              {/* Mode 4: Word Memorization & Direct Underline Keyboard Typing */}
               {lvl1Mode === 'type' && (
                 <div className="text-center max-w-md mx-auto">
                   <div className="inline-flex items-center gap-2 bg-indigo-50 text-indigo-700 px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider mb-4">
-                    <Keyboard size={15} /> Type with your keyboard ({lvl1TypeTarget.name.length} letters)
+                    <Keyboard size={15} /> Type directly on the underlines
                   </div>
 
-                  <div className="flex flex-col items-center mb-5">
+                  <div className="flex flex-col items-center mb-6">
                     <div
                       className={`w-36 h-36 rounded-3xl ${lvl1TypeTarget.bg} border-4 border-white shadow-lg flex items-center justify-center mb-3`}
                     >
                       <button
                         type="button"
-                        onClick={() => speak(lvl1TypeTarget.name)}
+                        onClick={() => {
+                          speak(lvl1TypeTarget.name);
+                          if (typingInputRef.current) typingInputRef.current.focus();
+                        }}
                         className="bg-white/90 hover:bg-white text-gray-900 p-3.5 rounded-full shadow transition"
                         title="Listen again"
                       >
@@ -1166,56 +1200,55 @@ export default function ColorToyAdventure() {
                       </button>
                     </div>
                     <p className="text-gray-600 font-bold text-sm">
-                      Look at the color, remember the word, and type it below!
+                      Tap the underlines below and type the color word!
                     </p>
                   </div>
 
-                  {/* Letter Count Underline Hint */}
-                  <div className="flex items-center justify-center gap-2 mb-5">
-                    {lvl1TypeTarget.name.split('').map((_, idx) => {
-                      const typedChar = lvl1TypedText.trim()[idx];
-                      return (
-                        <div
-                          key={idx}
-                          className={`w-10 h-12 border-b-4 flex items-center justify-center text-2xl font-black transition-colors ${
-                            lvl1TypeFeedback === 'correct'
-                              ? 'border-emerald-500 text-emerald-600'
-                              : lvl1TypeFeedback === 'wrong'
-                              ? 'border-rose-500 text-rose-600'
-                              : typedChar
-                              ? 'border-indigo-600 text-indigo-700'
-                              : 'border-gray-400 text-transparent'
-                          }`}
-                        >
-                          {typedChar || '_'}
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <form onSubmit={handleTypeSubmit} className="flex flex-col items-center gap-5">
+                    {/* Interactive Direct-Typing Underline Slots */}
+                    <div
+                      onClick={() => typingInputRef.current && typingInputRef.current.focus()}
+                      className="relative flex items-center justify-center gap-2.5 py-3 px-4 rounded-2xl cursor-text select-none"
+                    >
+                      <input
+                        ref={typingInputRef}
+                        type="text"
+                        maxLength={lvl1TypeTarget.name.length}
+                        value={lvl1TypedText}
+                        disabled={lvl1TypeFeedback === 'correct'}
+                        onChange={handleDirectUnderlineInput}
+                        onKeyDown={handleDirectUnderlineKeyDown}
+                        autoComplete="off"
+                        autoCapitalize="none"
+                        spellCheck="false"
+                        aria-label="Type the color letters"
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-text"
+                      />
 
-                  <form onSubmit={handleTypeSubmit} className="flex flex-col items-center gap-4">
-                    <input
-                      ref={typingInputRef}
-                      type="text"
-                      maxLength={lvl1TypeTarget.name.length + 2}
-                      value={lvl1TypedText}
-                      disabled={lvl1TypeFeedback === 'correct'}
-                      onChange={(e) => {
-                        setLvl1TypedText(e.target.value);
-                        if (lvl1TypeFeedback === 'wrong') setLvl1TypeFeedback(null);
-                      }}
-                      placeholder={`Type ${lvl1TypeTarget.name.length} letters...`}
-                      autoComplete="off"
-                      autoCapitalize="none"
-                      spellCheck="false"
-                      className={`w-full text-center text-2xl font-black tracking-wider py-4 px-5 rounded-2xl border-4 outline-none transition ${
-                        lvl1TypeFeedback === 'correct'
-                          ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
-                          : lvl1TypeFeedback === 'wrong'
-                          ? 'bg-rose-50 border-rose-500 text-rose-700'
-                          : 'bg-gray-50 border-indigo-200 focus:border-indigo-500 text-gray-900'
-                      }`}
-                    />
+                      {lvl1TypeTarget.name.split('').map((_, idx) => {
+                        const typedChar = lvl1TypedText[idx];
+                        const isCursor =
+                          lvl1TypeFeedback !== 'correct' && idx === lvl1TypedText.length;
+                        return (
+                          <div
+                            key={idx}
+                            className={`w-11 h-14 border-b-4 flex items-center justify-center text-3xl font-black transition-all ${
+                              lvl1TypeFeedback === 'correct'
+                                ? 'border-emerald-500 text-emerald-600'
+                                : lvl1TypeFeedback === 'wrong'
+                                ? 'border-rose-500 text-rose-600'
+                                : typedChar
+                                ? 'border-indigo-600 text-indigo-700'
+                                : isCursor
+                                ? 'border-pink-500 text-pink-500'
+                                : 'border-gray-400 text-transparent'
+                            }`}
+                          >
+                            {typedChar || (isCursor ? '|' : '_')}
+                          </div>
+                        );
+                      })}
+                    </div>
 
                     {lvl1TypeFeedback === 'correct' && (
                       <p className="text-emerald-600 font-black">
