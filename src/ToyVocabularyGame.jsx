@@ -1,6 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
 
+const AUDIO_FILES = {
+    ball: '178-ball.mp3',
+    doll: '178-doll.mp3',
+    robot: '178-robot.mp3',
+    kite: '178-kite.mp3',
+    'yo-yo': '178-yoyo.mp3',
+    car: '178-car.mp3'
+};
+
 const VOCAB_WORDS = [
     {
         id: 'ball',
@@ -210,27 +219,7 @@ export default function ToyVocabularyGame() {
         }
     };
 
-    const speakWord = (text, rate = 0.48) => {
-        if ('speechSynthesis' in window) {
-            window.speechSynthesis.cancel();
-        }
-        if (wordAudioRef.current) {
-            wordAudioRef.current.pause();
-            wordAudioRef.current.currentTime = 0;
-        }
-
-        if (text === 'robot') {
-            try {
-                const audio = new Audio('178-robot.mp3');
-                audio.playbackRate = rate < 0.4 ? 0.75 : 1.0;
-                wordAudioRef.current = audio;
-                audio.play().catch(() => playTone('pop'));
-            } catch (e) {
-                playTone('pop');
-            }
-            return;
-        }
-
+    const fallbackSpeech = (text, rate) => {
         if ('speechSynthesis' in window) {
             try {
                 const utterance = new SpeechSynthesisUtterance(text);
@@ -244,6 +233,31 @@ export default function ToyVocabularyGame() {
         } else {
             playTone('pop');
         }
+    };
+
+    const speakWord = (text, rate = 0.48) => {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+        }
+        if (wordAudioRef.current) {
+            wordAudioRef.current.pause();
+            wordAudioRef.current.currentTime = 0;
+        }
+
+        const audioFile = AUDIO_FILES[text];
+        if (audioFile) {
+            try {
+                const audio = new Audio(audioFile);
+                audio.playbackRate = rate < 0.4 ? 0.75 : 1.0;
+                wordAudioRef.current = audio;
+                audio.play().catch(() => fallbackSpeech(text, rate));
+            } catch (e) {
+                fallbackSpeech(text, rate);
+            }
+            return;
+        }
+
+        fallbackSpeech(text, rate);
     };
 
     const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
