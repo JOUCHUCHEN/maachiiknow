@@ -7,7 +7,7 @@ const AUDIO_FILES = {
     robot: '178-robot.mp3',
     kite: '178-kite.mp3',
     'yo-yo': '178-yoyo.mp3',
-    car: '178-car.mp3'
+    car: '1304-car.mp3'
 };
 
 const VOCAB_WORDS = [
