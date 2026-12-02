@@ -173,11 +173,17 @@ export default function ColorToyAdventure() {
   const [lvl1TypeScore, setLvl1TypeScore] = useState(0);
   const [lvl1TypeFeedback, setLvl1TypeFeedback] = useState(null);
 
-  // Level 2 states: Enriched Grammar ("What color is it? It's ___." + Sentence Unscramble)
-  const [lvl2Questions, setLvl2Questions] = useState([]);
-  const [lvl2Index, setLvl2Index] = useState(0);
+  // Level 2 states: Separated into Stage 1 ('fill') & Stage 2 ('unscramble')
+  const [lvl2SubMode, setLvl2SubMode] = useState('fill'); // 'fill' | 'unscramble'
+  const [lvl2FillQuestions, setLvl2FillQuestions] = useState([]);
+  const [lvl2FillIndex, setLvl2FillIndex] = useState(0);
+  const [lvl2FillDoneCount, setLvl2FillDoneCount] = useState(0);
   const [lvl2Selected, setLvl2Selected] = useState(null);
   const [lvl2IsCorrect, setLvl2IsCorrect] = useState(false);
+
+  const [lvl2UnscrambleQuestions, setLvl2UnscrambleQuestions] = useState([]);
+  const [lvl2UnscrambleIndex, setLvl2UnscrambleIndex] = useState(0);
+  const [lvl2UnscrambleDoneCount, setLvl2UnscrambleDoneCount] = useState(0);
   const [lvl2UnscrambleChosen, setLvl2UnscrambleChosen] = useState([]);
   const [lvl2UnscramblePool, setLvl2UnscramblePool] = useState([]);
   const [lvl2UnscrambleFeedback, setLvl2UnscrambleFeedback] = useState(null);
@@ -270,7 +276,7 @@ export default function ColorToyAdventure() {
     }
   }, []);
 
-  // Female English voice slowed down by 10% (from 0.92 -> 0.82)
+  // Female English voice slowed down by 10% (0.82)
   const speak = useCallback((text) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
@@ -297,52 +303,44 @@ export default function ColorToyAdventure() {
     setCompletedLevels((prev) => (prev.includes(lvl) ? prev : [...prev, lvl]));
   }, []);
 
-  // Prepare a Level 2 question (either 'fill' or 'unscramble')
-  const prepareLvl2Question = useCallback(
-    (qObj) => {
-      setLvl2Selected(null);
-      setLvl2IsCorrect(false);
-      setLvl2UnscrambleChosen([]);
-      setLvl2UnscrambleFeedback(null);
-      if (qObj.type === 'unscramble') {
-        setLvl2UnscramblePool(getScrambledTokens(qObj.tokens));
-        setTimeout(() => speak(qObj.promptAudio), 250);
-      } else {
-        setLvl2UnscramblePool([]);
-        setTimeout(() => speak('What color is it?'), 250);
-      }
-    },
-    [speak]
-  );
+  // Initialize Level 2 Part 1 (Fill in the blank: "What color is it? It's ___.")
+  const startLevel2Fill = useCallback(() => {
+    const pickedColors = shuffleArray(COLORS).slice(0, 3);
+    setLvl2SubMode('fill');
+    setLvl2FillQuestions(pickedColors);
+    setLvl2FillIndex(0);
+    setLvl2Selected(null);
+    setLvl2IsCorrect(false);
+    setTimeout(() => speak('What color is it?'), 250);
+  }, [speak]);
 
-  // Initialize Level 2 (3 Fill-in-the-blank + 2 Sentence Unscramble including "What color is it?")
-  const startLevel2 = useCallback(() => {
-    const pickedColors = shuffleArray(COLORS).slice(0, 5);
-    const qList = [
-      { type: 'fill', color: pickedColors[0] },
-      { type: 'fill', color: pickedColors[1] },
+  // Initialize Level 2 Part 2 (Sentence Unscramble: "What color is it?" & "It's [color].")
+  const startLevel2Unscramble = useCallback(() => {
+    const pickedColors = shuffleArray(COLORS).slice(0, 2);
+    const uList = [
       {
-        type: 'unscramble',
-        color: pickedColors[2],
+        color: pickedColors[0],
         tokens: ['What', 'color', 'is', 'it?'],
         targetSentence: 'What color is it?',
         promptAudio: 'Put the question in order: What color is it?',
-        hintLabel: 'Build the question!',
+        hintLabel: 'Unscramble the question!',
       },
-      { type: 'fill', color: pickedColors[3] },
       {
-        type: 'unscramble',
-        color: pickedColors[4],
-        tokens: ["It's", `${pickedColors[4].name}.`],
-        targetSentence: `It's ${pickedColors[4].name}.`,
-        promptAudio: `Put the answer in order: It's ${pickedColors[4].name}.`,
-        hintLabel: 'Build the answer!',
+        color: pickedColors[1],
+        tokens: ["It's", `${pickedColors[1].name}.`],
+        targetSentence: `It's ${pickedColors[1].name}.`,
+        promptAudio: `Put the answer in order: It's ${pickedColors[1].name}.`,
+        hintLabel: 'Unscramble the answer!',
       },
     ];
-    setLvl2Questions(qList);
-    setLvl2Index(0);
-    prepareLvl2Question(qList[0]);
-  }, [prepareLvl2Question]);
+    setLvl2SubMode('unscramble');
+    setLvl2UnscrambleQuestions(uList);
+    setLvl2UnscrambleIndex(0);
+    setLvl2UnscrambleChosen([]);
+    setLvl2UnscramblePool(getScrambledTokens(uList[0].tokens));
+    setLvl2UnscrambleFeedback(null);
+    setTimeout(() => speak(uList[0].promptAudio), 250);
+  }, [speak]);
 
   // Initialize Level 3 Reverse Stage
   const startLevel3Reverse = useCallback(() => {
@@ -378,11 +376,11 @@ export default function ColorToyAdventure() {
 
   useEffect(() => {
     if (activeLevel === 2) {
-      startLevel2();
+      startLevel2Fill();
     } else if (activeLevel === 4) {
       startLevel4();
     }
-  }, [activeLevel, startLevel2, startLevel4]);
+  }, [activeLevel, startLevel2Fill, startLevel4]);
 
   useEffect(() => {
     if (activeLevel === 1 && lvl1Mode === 'type' && typingInputRef.current) {
@@ -557,30 +555,29 @@ export default function ColorToyAdventure() {
     }
   };
 
-  // --- Level 2 Handlers (Auto-advance on every question) ---
-  const currentLvl2Q = lvl2Questions[lvl2Index] || { type: 'fill', color: COLORS[0] };
+  // --- Level 2 Stage 1 Handlers (Fill-in-the-blank) ---
+  const currentLvl2FillColor = lvl2FillQuestions[lvl2FillIndex] || COLORS[0];
 
-  const advanceLevel2 = useCallback(() => {
-    if (lvl2Index + 1 >= lvl2Questions.length) {
-      markLevelComplete(2);
-      setActiveLevel(3);
-    } else {
-      const nextIdx = lvl2Index + 1;
-      setLvl2Index(nextIdx);
-      prepareLvl2Question(lvl2Questions[nextIdx]);
-    }
-  }, [lvl2Index, lvl2Questions, markLevelComplete, prepareLvl2Question]);
-
-  const handleLvl2Select = (colorObj) => {
+  const handleLvl2FillSelect = (colorObj) => {
     if (lvl2IsCorrect) return;
     setLvl2Selected(colorObj.id);
-    if (colorObj.id === currentLvl2Q.color.id) {
+    if (colorObj.id === currentLvl2FillColor.id) {
       playSound('success');
       setLvl2IsCorrect(true);
       addStar(2, 5);
+      setLvl2FillDoneCount((prev) => Math.min(3, prev + 1));
       speak(`It's ${colorObj.name}.`);
+
       setTimeout(() => {
-        advanceLevel2();
+        if (lvl2FillIndex + 1 >= lvl2FillQuestions.length) {
+          startLevel2Unscramble();
+        } else {
+          const nextIdx = lvl2FillIndex + 1;
+          setLvl2FillIndex(nextIdx);
+          setLvl2Selected(null);
+          setLvl2IsCorrect(false);
+          speak('What color is it?');
+        }
       }, 1350);
     } else {
       playSound('error');
@@ -588,8 +585,17 @@ export default function ColorToyAdventure() {
     }
   };
 
+  // --- Level 2 Stage 2 Handlers (Sentence Unscramble) ---
+  const currentLvl2UnscrambleQ = lvl2UnscrambleQuestions[lvl2UnscrambleIndex] || {
+    color: COLORS[0],
+    tokens: ['What', 'color', 'is', 'it?'],
+    targetSentence: 'What color is it?',
+    promptAudio: 'What color is it?',
+    hintLabel: 'Unscramble the sentence!',
+  };
+
   const handleLvl2TokenPick = (tok) => {
-    if (tok.used || lvl2IsCorrect) return;
+    if (tok.used || lvl2UnscrambleFeedback === 'correct') return;
     playSound('pop');
     const updatedPool = lvl2UnscramblePool.map((t) =>
       t.id === tok.id ? { ...t, used: true } : t
@@ -599,16 +605,28 @@ export default function ColorToyAdventure() {
     setLvl2UnscrambleChosen(updatedChosen);
     setLvl2UnscrambleFeedback(null);
 
-    if (updatedChosen.length === currentLvl2Q.tokens.length) {
+    if (updatedChosen.length === currentLvl2UnscrambleQ.tokens.length) {
       const built = updatedChosen.map((t) => t.word).join(' ');
-      if (built === currentLvl2Q.targetSentence) {
+      if (built === currentLvl2UnscrambleQ.targetSentence) {
         playSound('success');
-        setLvl2IsCorrect(true);
         setLvl2UnscrambleFeedback('correct');
         addStar(2, 5);
-        speak(currentLvl2Q.targetSentence);
+        setLvl2UnscrambleDoneCount((prev) => Math.min(2, prev + 1));
+        speak(currentLvl2UnscrambleQ.targetSentence);
+
         setTimeout(() => {
-          advanceLevel2();
+          if (lvl2UnscrambleIndex + 1 >= lvl2UnscrambleQuestions.length) {
+            markLevelComplete(2);
+            setActiveLevel(3);
+          } else {
+            const nextIdx = lvl2UnscrambleIndex + 1;
+            const nextQ = lvl2UnscrambleQuestions[nextIdx];
+            setLvl2UnscrambleIndex(nextIdx);
+            setLvl2UnscrambleChosen([]);
+            setLvl2UnscramblePool(getScrambledTokens(nextQ.tokens));
+            setLvl2UnscrambleFeedback(null);
+            speak(nextQ.promptAudio);
+          }
         }, 1450);
       } else {
         playSound('error');
@@ -624,7 +642,7 @@ export default function ColorToyAdventure() {
   };
 
   const handleLvl2TokenUndo = () => {
-    if (lvl2UnscrambleChosen.length === 0 || lvl2IsCorrect) return;
+    if (lvl2UnscrambleChosen.length === 0 || lvl2UnscrambleFeedback === 'correct') return;
     playSound('pop');
     const lastTok = lvl2UnscrambleChosen[lvl2UnscrambleChosen.length - 1];
     setLvl2UnscrambleChosen((prev) => prev.slice(0, -1));
@@ -1127,14 +1145,14 @@ export default function ColorToyAdventure() {
                 </div>
               )}
 
-              {/* Mode 4: Word Memorization & Keyboard Typing */}
+              {/* Mode 4: Word Memorization & Keyboard Typing with Letter Count Underlines */}
               {lvl1Mode === 'type' && (
                 <div className="text-center max-w-md mx-auto">
                   <div className="inline-flex items-center gap-2 bg-indigo-50 text-indigo-700 px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider mb-4">
-                    <Keyboard size={15} /> Type with your keyboard
+                    <Keyboard size={15} /> Type with your keyboard ({lvl1TypeTarget.name.length} letters)
                   </div>
 
-                  <div className="flex flex-col items-center mb-6">
+                  <div className="flex flex-col items-center mb-5">
                     <div
                       className={`w-36 h-36 rounded-3xl ${lvl1TypeTarget.bg} border-4 border-white shadow-lg flex items-center justify-center mb-3`}
                     >
@@ -1152,17 +1170,41 @@ export default function ColorToyAdventure() {
                     </p>
                   </div>
 
+                  {/* Letter Count Underline Hint */}
+                  <div className="flex items-center justify-center gap-2 mb-5">
+                    {lvl1TypeTarget.name.split('').map((_, idx) => {
+                      const typedChar = lvl1TypedText.trim()[idx];
+                      return (
+                        <div
+                          key={idx}
+                          className={`w-10 h-12 border-b-4 flex items-center justify-center text-2xl font-black transition-colors ${
+                            lvl1TypeFeedback === 'correct'
+                              ? 'border-emerald-500 text-emerald-600'
+                              : lvl1TypeFeedback === 'wrong'
+                              ? 'border-rose-500 text-rose-600'
+                              : typedChar
+                              ? 'border-indigo-600 text-indigo-700'
+                              : 'border-gray-400 text-transparent'
+                          }`}
+                        >
+                          {typedChar || '_'}
+                        </div>
+                      );
+                    })}
+                  </div>
+
                   <form onSubmit={handleTypeSubmit} className="flex flex-col items-center gap-4">
                     <input
                       ref={typingInputRef}
                       type="text"
+                      maxLength={lvl1TypeTarget.name.length + 2}
                       value={lvl1TypedText}
                       disabled={lvl1TypeFeedback === 'correct'}
                       onChange={(e) => {
                         setLvl1TypedText(e.target.value);
                         if (lvl1TypeFeedback === 'wrong') setLvl1TypeFeedback(null);
                       }}
-                      placeholder="Type the color..."
+                      placeholder={`Type ${lvl1TypeTarget.name.length} letters...`}
                       autoComplete="off"
                       autoCapitalize="none"
                       spellCheck="false"
@@ -1199,51 +1241,71 @@ export default function ColorToyAdventure() {
             </div>
           )}
 
-          {/* ================= LEVEL 2 ================= */}
+          {/* ================= LEVEL 2 (Separated Sub-Stages) ================= */}
           {activeLevel === 2 && (
             <div className="text-center max-w-2xl mx-auto">
-              <div className="flex items-center justify-between mb-6 pb-4 border-b-2 border-gray-100 text-left">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b-2 border-gray-100 text-left">
                 <div>
                   <h2 className="text-2xl font-black text-gray-900">Level 2: Grammar Practice</h2>
                   <p className="text-sm font-bold text-gray-500">
-                    {currentLvl2Q.type === 'unscramble'
-                      ? currentLvl2Q.hintLabel
-                      : 'Answer the question with the right color!'}
+                    {lvl2SubMode === 'fill'
+                      ? 'Part 1: Answer "What color is it?"'
+                      : 'Part 2: Unscramble the Question & Answer!'}
                   </p>
                 </div>
-                <span className="bg-pink-100 text-pink-700 font-black text-xs px-3 py-1.5 rounded-full">
-                  Question {lvl2Index + 1} / {lvl2Questions.length || 5}
-                </span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={startLevel2Fill}
+                    className={`px-3.5 py-2 rounded-xl font-black text-xs transition ${
+                      lvl2SubMode === 'fill'
+                        ? 'bg-pink-600 text-white'
+                        : 'bg-pink-100 text-pink-700 hover:bg-pink-200'
+                    }`}
+                  >
+                    Part 1: Answer ({lvl2FillDoneCount}/3)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={startLevel2Unscramble}
+                    className={`px-3.5 py-2 rounded-xl font-black text-xs transition ${
+                      lvl2SubMode === 'unscramble'
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-indigo-100 text-indigo-700 hover:bg-indigo-200'
+                    }`}
+                  >
+                    Part 2: Unscramble ({lvl2UnscrambleDoneCount}/2)
+                  </button>
+                </div>
               </div>
 
-              <div className="flex flex-col items-center mb-6">
-                <div
-                  className={`w-36 h-36 rounded-[2rem] ${currentLvl2Q.color.bg} shadow-xl border-4 border-white ring-4 ring-gray-100 mb-5 transition-all`}
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    speak(
-                      currentLvl2Q.type === 'unscramble'
-                        ? currentLvl2Q.targetSentence
-                        : 'What color is it?'
-                    )
-                  }
-                  className="inline-flex items-center gap-2 bg-gray-900 text-white px-5 py-2.5 rounded-full font-black text-base shadow hover:bg-gray-800 transition"
-                >
-                  <Volume2 size={20} />{' '}
-                  {currentLvl2Q.type === 'unscramble' ? 'Listen to the Sentence' : 'What color is it?'}
-                </button>
-              </div>
+              {/* Part 1: Fill in the blank ("What color is it? -> It's ___.") */}
+              {lvl2SubMode === 'fill' && (
+                <div>
+                  <div className="mb-4">
+                    <span className="bg-pink-100 text-pink-700 font-black text-xs px-3 py-1 rounded-full">
+                      Question {lvl2FillIndex + 1} / {lvl2FillQuestions.length || 3}
+                    </span>
+                  </div>
 
-              {/* Type A: Fill in the blank ("It's ___.") */}
-              {currentLvl2Q.type === 'fill' && (
-                <>
+                  <div className="flex flex-col items-center mb-6">
+                    <div
+                      className={`w-36 h-36 rounded-[2rem] ${currentLvl2FillColor.bg} shadow-xl border-4 border-white ring-4 ring-gray-100 mb-5 transition-all`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => speak('What color is it?')}
+                      className="inline-flex items-center gap-2 bg-gray-900 text-white px-5 py-2.5 rounded-full font-black text-base shadow hover:bg-gray-800 transition"
+                    >
+                      <Volume2 size={20} /> What color is it?
+                    </button>
+                  </div>
+
                   <div className="bg-amber-50 border-2 border-amber-200 rounded-2xl py-4 px-6 mb-6 inline-block">
                     <p className="text-2xl md:text-3xl font-black text-gray-900">
                       It&apos;s{' '}
                       <span className="inline-block min-w-[120px] border-b-4 border-pink-500 text-pink-600 px-2">
-                        {lvl2IsCorrect ? currentLvl2Q.color.name : '___'}
+                        {lvl2IsCorrect ? currentLvl2FillColor.name : '___'}
                       </span>
                       .
                     </p>
@@ -1251,7 +1313,7 @@ export default function ColorToyAdventure() {
 
                   {lvl2IsCorrect && (
                     <p className="text-emerald-600 font-black mb-4">
-                      🌟 Great! It&apos;s {currentLvl2Q.color.name}.
+                      🌟 Great! It&apos;s {currentLvl2FillColor.name}.
                     </p>
                   )}
 
@@ -1263,7 +1325,7 @@ export default function ColorToyAdventure() {
                           key={c.id}
                           type="button"
                           disabled={lvl2IsCorrect}
-                          onClick={() => handleLvl2Select(c)}
+                          onClick={() => handleLvl2FillSelect(c)}
                           className={`py-3 px-4 rounded-xl font-black text-base border-2 transition ${
                             isPicked && lvl2IsCorrect
                               ? 'bg-emerald-500 text-white border-emerald-600 shadow-md'
@@ -1277,74 +1339,109 @@ export default function ColorToyAdventure() {
                       );
                     })}
                   </div>
-                </>
+                </div>
               )}
 
-              {/* Type B: Sentence Unscramble ("What color is it?" / "It's [color].") */}
-              {currentLvl2Q.type === 'unscramble' && (
+              {/* Part 2: Sentence Unscramble ("What color is it?" / "It's [color].") */}
+              {lvl2SubMode === 'unscramble' && (
                 <div>
-                  <div className="bg-indigo-50 border-2 border-indigo-200 rounded-2xl py-4 px-5 mb-5 min-h-[68px] flex items-center justify-center gap-2 flex-wrap">
-                    {lvl2UnscrambleChosen.length === 0 ? (
-                      <span className="text-indigo-400 font-bold text-base">
-                        Tap the words below in the correct order...
-                      </span>
-                    ) : (
-                      lvl2UnscrambleChosen.map((tok) => (
-                        <span
-                          key={tok.id}
-                          className={`px-4 py-2 rounded-xl font-black text-xl shadow-sm ${
-                            lvl2UnscrambleFeedback === 'correct'
-                              ? 'bg-emerald-500 text-white'
-                              : lvl2UnscrambleFeedback === 'wrong'
-                              ? 'bg-rose-500 text-white'
-                              : 'bg-indigo-600 text-white'
-                          }`}
-                        >
-                          {tok.word}
+                  {lvl2UnscrambleQuestions.length === 0 ? (
+                    <button
+                      type="button"
+                      onClick={startLevel2Unscramble}
+                      className="bg-indigo-600 text-white font-black px-6 py-3 rounded-2xl"
+                    >
+                      Start Part 2
+                    </button>
+                  ) : (
+                    <>
+                      <div className="mb-4">
+                        <span className="bg-indigo-100 text-indigo-700 font-black text-xs px-3 py-1 rounded-full">
+                          Sentence {lvl2UnscrambleIndex + 1} / {lvl2UnscrambleQuestions.length}
                         </span>
-                      ))
-                    )}
+                      </div>
 
-                    {lvl2UnscrambleChosen.length > 0 && !lvl2IsCorrect && (
-                      <button
-                        type="button"
-                        onClick={handleLvl2TokenUndo}
-                        className="ml-2 p-2 rounded-xl bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-100 transition"
-                        title="Undo last word"
-                      >
-                        <Delete size={18} />
-                      </button>
-                    )}
-                  </div>
+                      <div className="flex flex-col items-center mb-6">
+                        <div
+                          className={`w-36 h-36 rounded-[2rem] ${currentLvl2UnscrambleQ.color.bg} shadow-xl border-4 border-white ring-4 ring-gray-100 mb-5 transition-all`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => speak(currentLvl2UnscrambleQ.targetSentence)}
+                          className="inline-flex items-center gap-2 bg-gray-900 text-white px-5 py-2.5 rounded-full font-black text-base shadow hover:bg-gray-800 transition"
+                        >
+                          <Volume2 size={20} /> Listen to the Sentence
+                        </button>
+                        <p className="text-xs font-black uppercase tracking-wider text-indigo-500 mt-3">
+                          {currentLvl2UnscrambleQ.hintLabel}
+                        </p>
+                      </div>
 
-                  {lvl2UnscrambleFeedback === 'correct' && (
-                    <p className="text-emerald-600 font-black mb-4">
-                      🌟 Awesome! &ldquo;{currentLvl2Q.targetSentence}&rdquo;
-                    </p>
+                      <div className="bg-indigo-50 border-2 border-indigo-200 rounded-2xl py-4 px-5 mb-5 min-h-[68px] flex items-center justify-center gap-2 flex-wrap">
+                        {lvl2UnscrambleChosen.length === 0 ? (
+                          <span className="text-indigo-400 font-bold text-base">
+                            Tap the words below in the correct order...
+                          </span>
+                        ) : (
+                          lvl2UnscrambleChosen.map((tok) => (
+                            <span
+                              key={tok.id}
+                              className={`px-4 py-2 rounded-xl font-black text-xl shadow-sm ${
+                                lvl2UnscrambleFeedback === 'correct'
+                                  ? 'bg-emerald-500 text-white'
+                                  : lvl2UnscrambleFeedback === 'wrong'
+                                  ? 'bg-rose-500 text-white'
+                                  : 'bg-indigo-600 text-white'
+                              }`}
+                            >
+                              {tok.word}
+                            </span>
+                          ))
+                        )}
+
+                        {lvl2UnscrambleChosen.length > 0 &&
+                          lvl2UnscrambleFeedback !== 'correct' && (
+                            <button
+                              type="button"
+                              onClick={handleLvl2TokenUndo}
+                              className="ml-2 p-2 rounded-xl bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-100 transition"
+                              title="Undo last word"
+                            >
+                              <Delete size={18} />
+                            </button>
+                          )}
+                      </div>
+
+                      {lvl2UnscrambleFeedback === 'correct' && (
+                        <p className="text-emerald-600 font-black mb-4">
+                          🌟 Awesome! &ldquo;{currentLvl2UnscrambleQ.targetSentence}&rdquo;
+                        </p>
+                      )}
+                      {lvl2UnscrambleFeedback === 'wrong' && (
+                        <p className="text-rose-600 font-black mb-4">
+                          Not quite! Try putting the words in the right order.
+                        </p>
+                      )}
+
+                      <div className="flex flex-wrap justify-center gap-3">
+                        {lvl2UnscramblePool.map((tok) => (
+                          <button
+                            key={tok.id}
+                            type="button"
+                            disabled={tok.used || lvl2UnscrambleFeedback === 'correct'}
+                            onClick={() => handleLvl2TokenPick(tok)}
+                            className={`px-5 py-3 rounded-2xl font-black text-xl border-b-4 shadow transition ${
+                              tok.used
+                                ? 'bg-gray-100 text-gray-300 border-gray-200 cursor-not-allowed'
+                                : 'bg-amber-400 hover:bg-amber-300 text-amber-950 border-amber-600 hover:-translate-y-0.5'
+                            }`}
+                          >
+                            {tok.word}
+                          </button>
+                        ))}
+                      </div>
+                    </>
                   )}
-                  {lvl2UnscrambleFeedback === 'wrong' && (
-                    <p className="text-rose-600 font-black mb-4">
-                      Not quite! Try putting the words in the right order.
-                    </p>
-                  )}
-
-                  <div className="flex flex-wrap justify-center gap-3">
-                    {lvl2UnscramblePool.map((tok) => (
-                      <button
-                        key={tok.id}
-                        type="button"
-                        disabled={tok.used || lvl2IsCorrect}
-                        onClick={() => handleLvl2TokenPick(tok)}
-                        className={`px-5 py-3 rounded-2xl font-black text-xl border-b-4 shadow transition ${
-                          tok.used
-                            ? 'bg-gray-100 text-gray-300 border-gray-200 cursor-not-allowed'
-                            : 'bg-amber-400 hover:bg-amber-300 text-amber-950 border-amber-600 hover:-translate-y-0.5'
-                        }`}
-                      >
-                        {tok.word}
-                      </button>
-                    ))}
-                  </div>
                 </div>
               )}
             </div>
