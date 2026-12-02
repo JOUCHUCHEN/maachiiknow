@@ -9,7 +9,10 @@ import AnimalTextures from './AnimalTextures';
 import BeastCreator from './BeastCreator'; 
 import IframePage from './IframePage';
 
-// 🧸 引入我們新建立的玩具英文單字遊戲元件
+// 🎨 引入顏色與玩具英文互動遊戲元件
+import ColorToyAdventure from './ColorToyAdventure';
+
+// 🧸 引入玩具英文單字遊戲元件
 import ToyVocabularyGame from './ToyVocabularyGame';
 import ToyExplorer from './ToyExplorer';
 
@@ -85,7 +88,7 @@ function Home() {
               <h2 className="text-2xl font-black text-gray-900 uppercase tracking-tight">English Game Zone</h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <Link to="/english-cat-rescue" className="bg-gradient-to-br from-orange-500 to-amber-500 rounded-[2rem] p-6 text-white cursor-pointer hover:-translate-y-1 transition-all duration-300 relative overflow-hidden flex flex-col justify-center min-h-[11rem] shadow-md hover:shadow-xl group w-full text-left">
                 <div className="absolute -right-2 -bottom-4 opacity-[0.15] group-hover:scale-110 transition-transform duration-700">
                   <span className="text-[9rem] leading-none">🐱</span>
@@ -93,6 +96,16 @@ function Home() {
                 <div className="relative z-10 text-left">
                   <h3 className="text-2xl font-black mb-1 drop-shadow-md">🐾 Pawsecue Hero</h3>
                   <p className="text-orange-50 text-sm font-bold opacity-95">Interactive English adventure & rescue quest</p>
+                </div>
+              </Link>
+
+              <Link to="/color-toy" className="bg-gradient-to-br from-pink-500 to-rose-600 rounded-[2rem] p-6 text-white cursor-pointer hover:-translate-y-1 transition-all duration-300 relative overflow-hidden flex flex-col justify-center min-h-[11rem] shadow-md hover:shadow-xl group w-full text-left">
+                <div className="absolute -right-2 -bottom-4 opacity-[0.15] group-hover:scale-110 transition-transform duration-700">
+                  <span className="text-[9rem] leading-none">🎨</span>
+                </div>
+                <div className="relative z-10 text-left">
+                  <h3 className="text-2xl font-black mb-1 drop-shadow-md">🎨 Color &amp; Toy Adventure</h3>
+                  <p className="text-pink-50 text-sm font-bold opacity-95">Learn colors, color mixing &amp; toy Q&amp;A</p>
                 </div>
               </Link>
 
@@ -237,6 +250,9 @@ export default function App() {
           <Route path="english_texture" element={<AnimalTextures />} />
           <Route path="beast_creator" element={<BeastCreator />} />
           
+          {/* 🎨 顏色與玩具英文互動遊戲路由 */}
+          <Route path="color-toy" element={<ColorToyAdventure />} />
+
           {/* 🧸 玩具英文單字遊戲獨立頁面路由 */}
           <Route path="toy-vocabulary-game" element={<ToyVocabularyGame />} />
           <Route path="toy-explorer" element={<ToyExplorer />} />
