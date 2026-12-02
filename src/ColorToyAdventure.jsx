@@ -71,7 +71,7 @@ function ToyIllustration({ toyId, hexColor }) {
   switch (toyId) {
     case 'yo-yo':
       return (
-        <svg viewBox="0 0 160 160" className="w-28 h-28 drop-shadow-md">
+        <svg viewBox="0 0 160 160" className="w-36 h-36 drop-shadow-md">
           <path d="M80 15 Q95 45 80 75" fill="none" stroke="#94A3B8" strokeWidth="4" strokeLinecap="round" strokeDasharray="6 4" />
           <circle cx="80" cy="100" r="42" fill={hexColor} stroke="#1E293B" strokeWidth="5" />
           <circle cx="80" cy="100" r="24" fill="white" fillOpacity="0.35" />
@@ -80,7 +80,7 @@ function ToyIllustration({ toyId, hexColor }) {
       );
     case 'ball':
       return (
-        <svg viewBox="0 0 160 160" className="w-28 h-28 drop-shadow-md">
+        <svg viewBox="0 0 160 160" className="w-36 h-36 drop-shadow-md">
           <circle cx="80" cy="80" r="56" fill={hexColor} stroke="#1E293B" strokeWidth="5" />
           <path d="M35 50 Q80 80 125 50" fill="none" stroke="white" strokeWidth="6" strokeOpacity="0.7" />
           <path d="M35 110 Q80 80 125 110" fill="none" stroke="white" strokeWidth="6" strokeOpacity="0.7" />
@@ -89,7 +89,7 @@ function ToyIllustration({ toyId, hexColor }) {
       );
     case 'doll':
       return (
-        <svg viewBox="0 0 160 160" className="w-28 h-28 drop-shadow-md">
+        <svg viewBox="0 0 160 160" className="w-36 h-36 drop-shadow-md">
           <path d="M55 82 L35 135 L125 135 L105 82 Z" fill={hexColor} stroke="#1E293B" strokeWidth="5" strokeLinejoin="round" />
           <circle cx="80" cy="52" r="26" fill="#FDE68A" stroke="#1E293B" strokeWidth="5" />
           <path d="M54 48 Q80 22 106 48" fill="none" stroke="#78350F" strokeWidth="10" strokeLinecap="round" />
@@ -100,7 +100,7 @@ function ToyIllustration({ toyId, hexColor }) {
       );
     case 'car':
       return (
-        <svg viewBox="0 0 160 160" className="w-28 h-28 drop-shadow-md">
+        <svg viewBox="0 0 160 160" className="w-36 h-36 drop-shadow-md">
           <path d="M35 85 L52 52 L108 52 L125 85 Z" fill={hexColor} stroke="#1E293B" strokeWidth="5" strokeLinejoin="round" />
           <rect x="20" y="82" width="120" height="34" rx="14" fill={hexColor} stroke="#1E293B" strokeWidth="5" />
           <rect x="56" y="58" width="48" height="22" rx="4" fill="#E0F2FE" stroke="#1E293B" strokeWidth="3" />
@@ -112,7 +112,7 @@ function ToyIllustration({ toyId, hexColor }) {
       );
     case 'kite':
       return (
-        <svg viewBox="0 0 160 160" className="w-28 h-28 drop-shadow-md">
+        <svg viewBox="0 0 160 160" className="w-36 h-36 drop-shadow-md">
           <polygon points="80,18 128,68 80,118 32,68" fill={hexColor} stroke="#1E293B" strokeWidth="5" strokeLinejoin="round" />
           <line x1="80" y1="18" x2="80" y2="118" stroke="#1E293B" strokeWidth="3" />
           <line x1="32" y1="68" x2="128" y2="68" stroke="#1E293B" strokeWidth="3" />
@@ -122,7 +122,7 @@ function ToyIllustration({ toyId, hexColor }) {
     case 'robot':
     default:
       return (
-        <svg viewBox="0 0 160 160" className="w-28 h-28 drop-shadow-md">
+        <svg viewBox="0 0 160 160" className="w-36 h-36 drop-shadow-md">
           <line x1="80" y1="14" x2="80" y2="32" stroke="#1E293B" strokeWidth="5" strokeLinecap="round" />
           <circle cx="80" cy="12" r="6" fill="#FACC15" stroke="#1E293B" strokeWidth="3" />
           <rect x="48" y="32" width="64" height="44" rx="10" fill={hexColor} stroke="#1E293B" strokeWidth="5" />
@@ -140,15 +140,11 @@ export default function ColorToyAdventure() {
   const [activeLevel, setActiveLevel] = useState(1);
   const [completedLevels, setCompletedLevels] = useState([]);
 
-  // Two Star Categories:
+  // Two Star Categories (Reset on page refresh / F5):
   // 1) levelStars: progress toward 22/22 mastery
-  // 2) cumulativeStars: ever-growing total stars earned across plays
+  // 2) cumulativeStars: total stars earned in the current session
   const [levelStars, setLevelStars] = useState({ 1: 0, 2: 0, 3: 0, 4: 0 });
-  const [cumulativeStars, setCumulativeStars] = useState(() => {
-    if (typeof window === 'undefined') return 0;
-    const saved = Number(window.localStorage.getItem('maachii_color_toy_cumulative_stars'));
-    return Number.isFinite(saved) ? saved : 0;
-  });
+  const [cumulativeStars, setCumulativeStars] = useState(0);
 
   const audioCtxRef = useRef(null);
   const typingInputRef = useRef(null);
@@ -216,13 +212,7 @@ export default function ColorToyAdventure() {
       ...prev,
       [lvl]: Math.min(maxStars, (prev[lvl] || 0) + 1),
     }));
-    setCumulativeStars((prev) => {
-      const next = prev + 1;
-      if (typeof window !== 'undefined') {
-        window.localStorage.setItem('maachii_color_toy_cumulative_stars', String(next));
-      }
-      return next;
-    });
+    setCumulativeStars((prev) => prev + 1);
   }, []);
 
   const masteryStars = levelStars[1] + levelStars[2] + levelStars[3] + levelStars[4];
@@ -860,32 +850,32 @@ export default function ColorToyAdventure() {
   };
 
   return (
-    <div className="h-screen overflow-hidden bg-gradient-to-b from-amber-50 via-rose-50 to-sky-50 py-2.5 px-4 font-sans flex flex-col justify-center">
-      <div className="max-w-4xl w-full mx-auto flex flex-col max-h-full">
-        {/* Compact Header + Dual Star Counters */}
-        <div className="text-center mb-2.5 shrink-0">
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-1">
-            <span className="inline-flex items-center gap-1.5 bg-white border-2 border-pink-200 text-pink-600 px-3 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider shadow-sm">
-              <Palette size={13} /> Interactive English Game
+    <div className="h-screen overflow-hidden bg-gradient-to-b from-amber-50 via-rose-50 to-sky-50 py-2 px-2 sm:px-4 font-sans flex flex-col justify-center">
+      <div className="max-w-7xl w-full mx-auto flex flex-col h-full max-h-full">
+        {/* Header + Dual Star Counters */}
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2 shrink-0 px-1">
+          <h1 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight leading-none flex items-center gap-2">
+            🎨 Color &amp; Toy Adventure
+            <span className="hidden lg:inline-flex items-center gap-1.5 bg-white border-2 border-pink-200 text-pink-600 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider shadow-sm">
+              <Palette size={14} /> Interactive English Game
             </span>
+          </h1>
 
+          <div className="flex flex-wrap items-center gap-2">
             {/* Category 1: Mastery Progress (22/22) */}
-            <span className="inline-flex items-center gap-1 bg-amber-400 text-amber-950 border-2 border-amber-500 px-3 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider shadow-sm">
-              <Star size={13} className="fill-amber-950" /> Progress: {masteryStars} / {maxMasteryStars}
+            <span className="inline-flex items-center gap-1.5 bg-amber-400 text-amber-950 border-2 border-amber-500 px-3.5 py-1 rounded-full text-xs md:text-sm font-black uppercase tracking-wider shadow-sm">
+              <Star size={15} className="fill-amber-950" /> Progress: {masteryStars} / {maxMasteryStars}
             </span>
 
-            {/* Category 2: Cumulative Lifetime Stars */}
-            <span className="inline-flex items-center gap-1 bg-indigo-600 text-white border-2 border-indigo-700 px-3 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider shadow-sm">
-              <Sparkles size={13} className="text-yellow-300" /> Total Earned: {cumulativeStars} ★
+            {/* Category 2: Cumulative Session Stars */}
+            <span className="inline-flex items-center gap-1.5 bg-indigo-600 text-white border-2 border-indigo-700 px-3.5 py-1 rounded-full text-xs md:text-sm font-black uppercase tracking-wider shadow-sm">
+              <Sparkles size={15} className="text-yellow-300" /> Total Earned: {cumulativeStars} ★
             </span>
           </div>
-          <h1 className="text-xl md:text-2xl font-black text-gray-900 tracking-tight leading-tight">
-            🎨 Color &amp; Toy Adventure
-          </h1>
         </div>
 
-        {/* Compact Level Tabs */}
-        <div className="grid grid-cols-4 gap-2 mb-2.5 shrink-0">
+        {/* Level Tabs */}
+        <div className="grid grid-cols-4 gap-2.5 mb-2.5 shrink-0">
           {[
             { num: 1, title: 'Level 1', sub: 'Colors & Typing', max: 6 },
             { num: 2, title: 'Level 2', sub: 'Grammar Practice', max: 5 },
@@ -900,28 +890,28 @@ export default function ColorToyAdventure() {
                 key={lvl.num}
                 type="button"
                 onClick={() => setActiveLevel(lvl.num)}
-                className={`px-3 py-2 rounded-xl border-2 text-left transition-all flex flex-col justify-between ${
+                className={`px-4 py-2 rounded-2xl border-2 text-left transition-all flex flex-col justify-between ${
                   isActive
                     ? 'bg-gradient-to-br from-pink-500 to-rose-600 text-white border-pink-600 shadow-md'
                     : 'bg-white text-gray-800 border-gray-200 hover:border-pink-300 shadow-sm'
                 }`}
               >
                 <div className="flex items-center justify-between w-full">
-                  <span className={`text-[11px] font-black uppercase ${isActive ? 'text-pink-100' : 'text-pink-600'}`}>
+                  <span className={`text-xs md:text-sm font-black uppercase ${isActive ? 'text-pink-100' : 'text-pink-600'}`}>
                     {lvl.title}
                   </span>
                   <span
-                    className={`inline-flex items-center gap-0.5 text-[11px] font-black px-1.5 py-0.5 rounded-full ${
+                    className={`inline-flex items-center gap-1 text-xs md:text-sm font-black px-2 py-0.5 rounded-full ${
                       isActive ? 'bg-white/20 text-yellow-200' : 'bg-amber-100 text-amber-800'
                     }`}
                   >
-                    <Star size={10} className="fill-current" /> {earned}/{lvl.max}
+                    <Star size={12} className="fill-current" /> {earned}/{lvl.max}
                   </span>
                 </div>
                 <div className="flex items-center justify-between mt-0.5">
-                  <span className="font-black text-xs md:text-sm truncate">{lvl.sub}</span>
+                  <span className="font-black text-sm md:text-lg truncate">{lvl.sub}</span>
                   {isDone && (
-                    <CheckCircle2 size={15} className={`shrink-0 ${isActive ? 'text-yellow-300' : 'text-emerald-500'}`} />
+                    <CheckCircle2 size={18} className={`shrink-0 ${isActive ? 'text-yellow-300' : 'text-emerald-500'}`} />
                   )}
                 </div>
               </button>
@@ -929,26 +919,26 @@ export default function ColorToyAdventure() {
           })}
         </div>
 
-        {/* Main Card (One-Screen Fit) */}
-        <div className="bg-white rounded-[1.75rem] px-5 py-4 md:px-8 md:py-5 shadow-xl border-4 border-pink-100 flex-1 flex flex-col justify-center overflow-hidden">
+        {/* Main Card (Full-Width Kid-Friendly One-Screen Fit) */}
+        <div className="bg-white rounded-[2rem] px-5 py-4 md:px-10 md:py-5 shadow-xl border-4 border-pink-100 flex-1 flex flex-col justify-between overflow-hidden">
           {/* ================= LEVEL 1 ================= */}
           {activeLevel === 1 && (
-            <div className="w-full">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b-2 border-gray-100">
+            <div className="w-full h-full flex flex-col justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b-2 border-gray-100 shrink-0">
                 <div>
-                  <h2 className="text-lg md:text-xl font-black text-gray-900">Level 1: Meet the Colors</h2>
-                  <p className="text-xs font-bold text-gray-500">
+                  <h2 className="text-xl md:text-2xl font-black text-gray-900">Level 1: Meet the Colors</h2>
+                  <p className="text-xs md:text-sm font-bold text-gray-500">
                     {lvl1Mode === 'explore' && 'Tap each color card to listen and learn!'}
                     {lvl1Mode === 'listen' && `Step 1 — Listening Quiz (${lvl1QuizScore}/2)`}
                     {lvl1Mode === 'spell' && `Step 2 — Letter Tiles (${lvl1SpellScore}/2)`}
                     {lvl1Mode === 'type' && `Step 3 — Word Memory & Keyboard Typing (${lvl1TypeScore}/2)`}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => setLvl1Mode('explore')}
-                    className={`px-2.5 py-1.5 rounded-lg font-black text-xs transition ${
+                    className={`px-3.5 py-2 rounded-xl font-black text-xs md:text-sm transition ${
                       lvl1Mode === 'explore'
                         ? 'bg-gray-900 text-white'
                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
@@ -959,7 +949,7 @@ export default function ColorToyAdventure() {
                   <button
                     type="button"
                     onClick={startLvl1ListenQuiz}
-                    className={`px-2.5 py-1.5 rounded-lg font-black text-xs transition ${
+                    className={`px-3.5 py-2 rounded-xl font-black text-xs md:text-sm transition ${
                       lvl1Mode === 'listen'
                         ? 'bg-pink-600 text-white'
                         : 'bg-pink-100 text-pink-700 hover:bg-pink-200'
@@ -970,7 +960,7 @@ export default function ColorToyAdventure() {
                   <button
                     type="button"
                     onClick={startLvl1SpellQuiz}
-                    className={`px-2.5 py-1.5 rounded-lg font-black text-xs transition ${
+                    className={`px-3.5 py-2 rounded-xl font-black text-xs md:text-sm transition ${
                       lvl1Mode === 'spell'
                         ? 'bg-amber-500 text-white'
                         : 'bg-amber-100 text-amber-800 hover:bg-amber-200'
@@ -981,7 +971,7 @@ export default function ColorToyAdventure() {
                   <button
                     type="button"
                     onClick={startLvl1TypeQuiz}
-                    className={`px-2.5 py-1.5 rounded-lg font-black text-xs transition ${
+                    className={`px-3.5 py-2 rounded-xl font-black text-xs md:text-sm transition ${
                       lvl1Mode === 'type'
                         ? 'bg-indigo-600 text-white'
                         : 'bg-indigo-100 text-indigo-800 hover:bg-indigo-200'
@@ -994,8 +984,8 @@ export default function ColorToyAdventure() {
 
               {/* Mode 1: Explore */}
               {lvl1Mode === 'explore' && (
-                <div>
-                  <div className="grid grid-cols-4 gap-3">
+                <div className="flex-1 flex flex-col justify-between pt-3">
+                  <div className="grid grid-cols-4 gap-4 flex-1">
                     {COLORS.map((c) => {
                       const visited = exploredColors.includes(c.id);
                       return (
@@ -1003,41 +993,41 @@ export default function ColorToyAdventure() {
                           key={c.id}
                           type="button"
                           onClick={() => handleExploreColor(c)}
-                          className={`${c.bg} ${c.text} rounded-2xl p-3 flex flex-col items-center justify-center shadow-md hover:scale-[1.03] active:scale-95 transition-all relative border-4 border-white ring-2 ring-gray-100 h-24`}
+                          className={`${c.bg} ${c.text} rounded-3xl p-4 flex flex-col items-center justify-center shadow-md hover:scale-[1.03] active:scale-95 transition-all relative border-4 border-white ring-2 ring-gray-100 h-full min-h-[110px]`}
                         >
                           {visited && (
-                            <span className="absolute top-1.5 right-1.5 bg-white/90 text-emerald-600 rounded-full p-0.5">
-                              <CheckCircle2 size={14} />
+                            <span className="absolute top-2.5 right-2.5 bg-white/90 text-emerald-600 rounded-full p-1">
+                              <CheckCircle2 size={18} />
                             </span>
                           )}
-                          <Volume2 size={20} className="mb-1 opacity-90" />
-                          <span className="text-lg md:text-xl font-black tracking-wide">{c.name}</span>
+                          <Volume2 size={28} className="mb-1.5 opacity-90" />
+                          <span className="text-2xl md:text-3xl font-black tracking-wide">{c.name}</span>
                         </button>
                       );
                     })}
                   </div>
 
-                  <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 bg-amber-50 px-4 py-2.5 rounded-xl border border-amber-200">
-                    <p className="text-xs md:text-sm font-bold text-amber-900">
+                  <div className="mt-3 flex flex-col sm:flex-row items-center justify-between gap-3 bg-amber-50 px-5 py-3 rounded-2xl border border-amber-200 shrink-0">
+                    <p className="text-sm md:text-base font-bold text-amber-900">
                       {completedLevels.includes(1)
                         ? '🎉 Level 1 Complete! Ready for Level 2?'
                         : 'Explore all 7 colors, then complete Listen, Spell & Keyboard Typing!'}
                     </p>
-                    <div className="flex gap-2 shrink-0">
+                    <div className="flex gap-2.5 shrink-0">
                       <button
                         type="button"
                         onClick={startLvl1ListenQuiz}
-                        className="bg-pink-600 hover:bg-pink-700 text-white font-black text-xs md:text-sm px-4 py-2 rounded-xl shadow transition flex items-center gap-1"
+                        className="bg-pink-600 hover:bg-pink-700 text-white font-black text-sm md:text-base px-5 py-2.5 rounded-xl shadow transition flex items-center gap-1.5"
                       >
-                        Start Quiz <ArrowRight size={15} />
+                        Start Quiz <ArrowRight size={18} />
                       </button>
                       {completedLevels.includes(1) && (
                         <button
                           type="button"
                           onClick={() => setActiveLevel(2)}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs md:text-sm px-4 py-2 rounded-xl shadow transition flex items-center gap-1"
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm md:text-base px-5 py-2.5 rounded-xl shadow transition flex items-center gap-1.5"
                         >
-                          Next Level <ArrowRight size={15} />
+                          Next Level <ArrowRight size={18} />
                         </button>
                       )}
                     </div>
@@ -1047,29 +1037,31 @@ export default function ColorToyAdventure() {
 
               {/* Mode 2: Listening Quiz */}
               {lvl1Mode === 'listen' && (
-                <div className="text-center">
-                  <button
-                    type="button"
-                    onClick={() => speak(lvl1QuizTarget.name)}
-                    className="inline-flex items-center gap-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-base px-6 py-2.5 rounded-2xl shadow-md mb-3 transition active:scale-95"
-                  >
-                    <Volume2 size={22} /> Listen &amp; Tap the Color!
-                  </button>
+                <div className="flex-1 flex flex-col justify-between text-center pt-3">
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => speak(lvl1QuizTarget.name)}
+                      className="inline-flex items-center gap-3 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-lg md:text-xl px-8 py-3 rounded-2xl shadow-md mb-2 transition active:scale-95"
+                    >
+                      <Volume2 size={26} /> Listen &amp; Tap the Color!
+                    </button>
 
-                  {lvl1Feedback === 'wrong' && (
-                    <p className="text-rose-600 font-black text-sm mb-2">Oops! Listen again and pick the right color.</p>
-                  )}
-                  {lvl1Feedback === 'correct' && (
-                    <p className="text-emerald-600 font-black text-sm mb-2">✨ Awesome! It&apos;s {lvl1QuizTarget.name}!</p>
-                  )}
+                    {lvl1Feedback === 'wrong' && (
+                      <p className="text-rose-600 font-black text-base">Oops! Listen again and pick the right color.</p>
+                    )}
+                    {lvl1Feedback === 'correct' && (
+                      <p className="text-emerald-600 font-black text-base">✨ Awesome! It&apos;s {lvl1QuizTarget.name}!</p>
+                    )}
+                  </div>
 
-                  <div className="grid grid-cols-4 gap-3">
+                  <div className="grid grid-cols-4 gap-4 flex-1 mt-2">
                     {COLORS.map((c) => (
                       <button
                         key={c.id}
                         type="button"
                         onClick={() => handleLvl1ListenAnswer(c)}
-                        className={`${c.bg} h-24 rounded-2xl shadow-md hover:scale-[1.03] active:scale-95 transition border-4 border-white ring-2 ring-gray-200 flex items-center justify-center`}
+                        className={`${c.bg} h-full min-h-[115px] rounded-3xl shadow-md hover:scale-[1.03] active:scale-95 transition border-4 border-white ring-2 ring-gray-200 flex items-center justify-center`}
                         aria-label={c.name}
                       >
                         <span className="sr-only">{c.name}</span>
@@ -1081,33 +1073,33 @@ export default function ColorToyAdventure() {
 
               {/* Mode 3: Tile Spelling Quiz */}
               {lvl1Mode === 'spell' && (
-                <div className="text-center max-w-xl mx-auto">
-                  <div className="flex flex-col items-center mb-3">
+                <div className="flex-1 flex flex-col justify-center items-center text-center max-w-2xl mx-auto w-full">
+                  <div className="flex flex-col items-center mb-4">
                     <div
-                      className={`w-24 h-24 rounded-2xl ${lvl1SpellTarget.bg} border-4 border-white shadow-md flex items-center justify-center mb-1.5`}
+                      className={`w-32 h-32 rounded-3xl ${lvl1SpellTarget.bg} border-4 border-white shadow-lg flex items-center justify-center mb-2`}
                     >
                       <button
                         type="button"
                         onClick={() => speak(lvl1SpellTarget.name)}
-                        className="bg-white/90 hover:bg-white text-gray-900 p-2.5 rounded-full shadow transition"
+                        className="bg-white/90 hover:bg-white text-gray-900 p-3.5 rounded-full shadow transition"
                         title="Listen"
                       >
-                        <Volume2 size={22} />
+                        <Volume2 size={28} />
                       </button>
                     </div>
-                    <p className="text-gray-600 font-bold text-xs">
+                    <p className="text-gray-600 font-bold text-sm md:text-base">
                       Tap the letters in order to spell the color!
                     </p>
                   </div>
 
                   {/* Letter Slots */}
-                  <div className="flex items-center justify-center gap-2 mb-4 flex-wrap">
+                  <div className="flex items-center justify-center gap-2.5 mb-5 flex-wrap">
                     {lvl1SpellTarget.name.split('').map((_, idx) => {
                       const filled = lvl1SpellInput[idx];
                       return (
                         <div
                           key={idx}
-                          className={`w-11 h-12 rounded-xl border-b-4 flex items-center justify-center text-xl font-black transition-all ${
+                          className={`w-14 h-16 rounded-2xl border-b-4 flex items-center justify-center text-3xl font-black transition-all ${
                             filled
                               ? lvl1SpellFeedback === 'correct'
                                 ? 'bg-emerald-500 text-white border-emerald-700'
@@ -1125,42 +1117,42 @@ export default function ColorToyAdventure() {
                       type="button"
                       onClick={handleSpellBackspace}
                       disabled={lvl1SpellInput.length === 0 || lvl1SpellFeedback === 'correct'}
-                      className="ml-1 p-2.5 rounded-xl bg-gray-200 hover:bg-gray-300 disabled:opacity-40 text-gray-700 transition"
+                      className="ml-1 p-3.5 rounded-2xl bg-gray-200 hover:bg-gray-300 disabled:opacity-40 text-gray-700 transition"
                       title="Backspace"
                     >
-                      <Delete size={18} />
+                      <Delete size={22} />
                     </button>
                     <button
                       type="button"
                       onClick={handleReshuffleTiles}
                       disabled={lvl1SpellFeedback === 'correct'}
-                      className="p-2.5 rounded-xl bg-gray-200 hover:bg-gray-300 disabled:opacity-40 text-gray-700 transition"
+                      className="p-3.5 rounded-2xl bg-gray-200 hover:bg-gray-300 disabled:opacity-40 text-gray-700 transition"
                       title="Shuffle Letters"
                     >
-                      <RotateCcw size={18} />
+                      <RotateCcw size={22} />
                     </button>
                   </div>
 
                   {lvl1SpellFeedback === 'correct' && (
-                    <p className="text-emerald-600 font-black text-sm mb-2">
+                    <p className="text-emerald-600 font-black text-base mb-3">
                       🌟 Perfect! {lvl1SpellTarget.name}!
                     </p>
                   )}
                   {lvl1SpellFeedback === 'wrong' && (
-                    <p className="text-rose-600 font-black text-sm mb-2">
+                    <p className="text-rose-600 font-black text-base mb-3">
                       Try again! Put the letters in the right order.
                     </p>
                   )}
 
                   {/* Scrambled Letter Tiles */}
-                  <div className="flex flex-wrap justify-center gap-2.5">
+                  <div className="flex flex-wrap justify-center gap-3.5">
                     {lvl1SpellPool.map((tile) => (
                       <button
                         key={tile.id}
                         type="button"
                         disabled={tile.used}
                         onClick={() => handleSpellLetterClick(tile)}
-                        className={`w-12 h-12 rounded-xl font-black text-xl shadow-md border-b-4 transition-all ${
+                        className={`w-16 h-16 rounded-2xl font-black text-3xl shadow-md border-b-4 transition-all ${
                           tile.used
                             ? 'bg-gray-100 text-gray-300 border-gray-200 cursor-not-allowed scale-95'
                             : 'bg-amber-400 hover:bg-amber-300 text-amber-950 border-amber-600 hover:-translate-y-0.5 active:translate-y-0'
@@ -1175,14 +1167,14 @@ export default function ColorToyAdventure() {
 
               {/* Mode 4: Word Memorization & Direct Underline Keyboard Typing */}
               {lvl1Mode === 'type' && (
-                <div className="text-center max-w-md mx-auto">
-                  <div className="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider mb-3">
-                    <Keyboard size={14} /> Type directly on the underlines
+                <div className="flex-1 flex flex-col justify-center items-center text-center max-w-xl mx-auto w-full">
+                  <div className="inline-flex items-center gap-2 bg-indigo-50 text-indigo-700 px-4 py-1.5 rounded-full text-sm font-black uppercase tracking-wider mb-3">
+                    <Keyboard size={16} /> Type directly on the underlines
                   </div>
 
-                  <div className="flex flex-col items-center mb-3">
+                  <div className="flex flex-col items-center mb-4">
                     <div
-                      className={`w-24 h-24 rounded-2xl ${lvl1TypeTarget.bg} border-4 border-white shadow-md flex items-center justify-center mb-2`}
+                      className={`w-32 h-32 rounded-3xl ${lvl1TypeTarget.bg} border-4 border-white shadow-lg flex items-center justify-center mb-2`}
                     >
                       <button
                         type="button"
@@ -1190,22 +1182,22 @@ export default function ColorToyAdventure() {
                           speak(lvl1TypeTarget.name);
                           if (typingInputRef.current) typingInputRef.current.focus();
                         }}
-                        className="bg-white/90 hover:bg-white text-gray-900 p-2.5 rounded-full shadow transition"
+                        className="bg-white/90 hover:bg-white text-gray-900 p-3.5 rounded-full shadow transition"
                         title="Listen again"
                       >
-                        <Volume2 size={22} />
+                        <Volume2 size={28} />
                       </button>
                     </div>
-                    <p className="text-gray-600 font-bold text-xs">
+                    <p className="text-gray-600 font-bold text-sm md:text-base">
                       Tap the underlines below and type the color word!
                     </p>
                   </div>
 
-                  <form onSubmit={handleTypeSubmit} className="flex flex-col items-center gap-3">
+                  <form onSubmit={handleTypeSubmit} className="flex flex-col items-center gap-4">
                     {/* Interactive Direct-Typing Underline Slots */}
                     <div
                       onClick={() => typingInputRef.current && typingInputRef.current.focus()}
-                      className="relative flex items-center justify-center gap-2 py-2 px-4 rounded-2xl cursor-text select-none"
+                      className="relative flex items-center justify-center gap-3 py-2 px-5 rounded-2xl cursor-text select-none"
                     >
                       <input
                         ref={typingInputRef}
@@ -1229,7 +1221,7 @@ export default function ColorToyAdventure() {
                         return (
                           <div
                             key={idx}
-                            className={`w-10 h-12 border-b-4 flex items-center justify-center text-2xl font-black transition-all ${
+                            className={`w-14 h-16 border-b-4 flex items-center justify-center text-4xl font-black transition-all ${
                               lvl1TypeFeedback === 'correct'
                                 ? 'border-emerald-500 text-emerald-600'
                                 : lvl1TypeFeedback === 'wrong'
@@ -1248,12 +1240,12 @@ export default function ColorToyAdventure() {
                     </div>
 
                     {lvl1TypeFeedback === 'correct' && (
-                      <p className="text-emerald-600 font-black text-sm">
+                      <p className="text-emerald-600 font-black text-base">
                         🌟 Correct! &ldquo;{lvl1TypeTarget.name}&rdquo;!
                       </p>
                     )}
                     {lvl1TypeFeedback === 'wrong' && (
-                      <p className="text-rose-600 font-black text-sm">
+                      <p className="text-rose-600 font-black text-base">
                         Not quite! Check your spelling and try again.
                       </p>
                     )}
@@ -1261,9 +1253,9 @@ export default function ColorToyAdventure() {
                     <button
                       type="submit"
                       disabled={!lvl1TypedText.trim() || lvl1TypeFeedback === 'correct'}
-                      className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white font-black text-sm px-7 py-2.5 rounded-xl shadow-md transition inline-flex items-center gap-1.5"
+                      className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white font-black text-base md:text-lg px-9 py-3 rounded-2xl shadow-md transition inline-flex items-center gap-2"
                     >
-                      Check Answer <ArrowRight size={16} />
+                      Check Answer <ArrowRight size={20} />
                     </button>
                   </form>
                 </div>
@@ -1273,21 +1265,21 @@ export default function ColorToyAdventure() {
 
           {/* ================= LEVEL 2 (Separated Sub-Stages) ================= */}
           {activeLevel === 2 && (
-            <div className="text-center max-w-2xl mx-auto w-full">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b-2 border-gray-100 text-left">
+            <div className="text-center w-full h-full flex flex-col justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b-2 border-gray-100 text-left shrink-0">
                 <div>
-                  <h2 className="text-lg md:text-xl font-black text-gray-900">Level 2: Grammar Practice</h2>
-                  <p className="text-xs font-bold text-gray-500">
+                  <h2 className="text-xl md:text-2xl font-black text-gray-900">Level 2: Grammar Practice</h2>
+                  <p className="text-xs md:text-sm font-bold text-gray-500">
                     {lvl2SubMode === 'fill'
                       ? 'Part 1: Answer "What color is it?"'
                       : 'Part 2: Unscramble the Question & Answer!'}
                   </p>
                 </div>
-                <div className="flex gap-1.5">
+                <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={startLevel2Fill}
-                    className={`px-3 py-1.5 rounded-lg font-black text-xs transition ${
+                    className={`px-4 py-2 rounded-xl font-black text-xs md:text-sm transition ${
                       lvl2SubMode === 'fill'
                         ? 'bg-pink-600 text-white'
                         : 'bg-pink-100 text-pink-700 hover:bg-pink-200'
@@ -1298,7 +1290,7 @@ export default function ColorToyAdventure() {
                   <button
                     type="button"
                     onClick={startLevel2Unscramble}
-                    className={`px-3 py-1.5 rounded-lg font-black text-xs transition ${
+                    className={`px-4 py-2 rounded-xl font-black text-xs md:text-sm transition ${
                       lvl2SubMode === 'unscramble'
                         ? 'bg-indigo-600 text-white'
                         : 'bg-indigo-100 text-indigo-700 hover:bg-indigo-200'
@@ -1311,43 +1303,46 @@ export default function ColorToyAdventure() {
 
               {/* Part 1: Fill in the blank ("What color is it? -> It's ___.") */}
               {lvl2SubMode === 'fill' && (
-                <div>
-                  <div className="mb-2">
-                    <span className="bg-pink-100 text-pink-700 font-black text-[11px] px-2.5 py-0.5 rounded-full">
+                <div className="flex-1 flex flex-col justify-between pt-2">
+                  <div>
+                    <span className="bg-pink-100 text-pink-700 font-black text-xs px-3 py-1 rounded-full">
                       Question {lvl2FillIndex + 1} / {lvl2FillQuestions.length || 3}
                     </span>
                   </div>
 
-                  <div className="flex flex-col items-center mb-3">
+                  <div className="flex flex-col sm:flex-row items-center justify-center gap-6 my-1">
                     <div
-                      className={`w-24 h-24 rounded-2xl ${currentLvl2FillColor.bg} shadow-md border-4 border-white ring-2 ring-gray-100 mb-2.5 transition-all`}
+                      className={`w-32 h-32 rounded-3xl ${currentLvl2FillColor.bg} shadow-lg border-4 border-white ring-2 ring-gray-100 transition-all shrink-0`}
                     />
-                    <button
-                      type="button"
-                      onClick={() => speak('What color is it?')}
-                      className="inline-flex items-center gap-1.5 bg-gray-900 text-white px-4 py-1.5 rounded-full font-black text-sm shadow hover:bg-gray-800 transition"
-                    >
-                      <Volume2 size={16} /> What color is it?
-                    </button>
-                  </div>
 
-                  <div className="bg-amber-50 border-2 border-amber-200 rounded-xl py-2.5 px-5 mb-3 inline-block">
-                    <p className="text-xl md:text-2xl font-black text-gray-900">
-                      It&apos;s{' '}
-                      <span className="inline-block min-w-[105px] border-b-4 border-pink-500 text-pink-600 px-2">
-                        {lvl2IsCorrect ? currentLvl2FillColor.name : '___'}
-                      </span>
-                      .
-                    </p>
+                    <div className="flex flex-col items-center sm:items-start gap-3">
+                      <button
+                        type="button"
+                        onClick={() => speak('What color is it?')}
+                        className="inline-flex items-center gap-2 bg-gray-900 text-white px-5 py-2 rounded-full font-black text-base shadow hover:bg-gray-800 transition"
+                      >
+                        <Volume2 size={20} /> What color is it?
+                      </button>
+
+                      <div className="bg-amber-50 border-2 border-amber-200 rounded-2xl py-3 px-6">
+                        <p className="text-2xl md:text-3xl font-black text-gray-900">
+                          It&apos;s{' '}
+                          <span className="inline-block min-w-[130px] border-b-4 border-pink-500 text-pink-600 px-2">
+                            {lvl2IsCorrect ? currentLvl2FillColor.name : '___'}
+                          </span>
+                          .
+                        </p>
+                      </div>
+                    </div>
                   </div>
 
                   {lvl2IsCorrect && (
-                    <p className="text-emerald-600 font-black text-sm mb-2">
+                    <p className="text-emerald-600 font-black text-base">
                       🌟 Great! It&apos;s {currentLvl2FillColor.name}.
                     </p>
                   )}
 
-                  <div className="grid grid-cols-4 gap-2.5">
+                  <div className="grid grid-cols-4 gap-3.5 max-w-4xl mx-auto w-full">
                     {COLORS.map((c) => {
                       const isPicked = lvl2Selected === c.id;
                       return (
@@ -1356,7 +1351,7 @@ export default function ColorToyAdventure() {
                           type="button"
                           disabled={lvl2IsCorrect}
                           onClick={() => handleLvl2FillSelect(c)}
-                          className={`py-2 px-3 rounded-xl font-black text-sm border-2 transition ${
+                          className={`py-3.5 px-4 rounded-2xl font-black text-lg md:text-xl border-2 transition ${
                             isPicked && lvl2IsCorrect
                               ? 'bg-emerald-500 text-white border-emerald-600 shadow'
                               : isPicked
@@ -1374,41 +1369,43 @@ export default function ColorToyAdventure() {
 
               {/* Part 2: Sentence Unscramble with Underline Slots per Word */}
               {lvl2SubMode === 'unscramble' && (
-                <div>
+                <div className="flex-1 flex flex-col justify-between pt-2">
                   {lvl2UnscrambleQuestions.length === 0 ? (
                     <button
                       type="button"
                       onClick={startLevel2Unscramble}
-                      className="bg-indigo-600 text-white font-black px-5 py-2.5 rounded-xl text-sm"
+                      className="bg-indigo-600 text-white font-black px-6 py-3 rounded-2xl text-base m-auto"
                     >
                       Start Part 2
                     </button>
                   ) : (
                     <>
-                      <div className="mb-2">
-                        <span className="bg-indigo-100 text-indigo-700 font-black text-[11px] px-2.5 py-0.5 rounded-full">
+                      <div>
+                        <span className="bg-indigo-100 text-indigo-700 font-black text-xs px-3 py-1 rounded-full">
                           Sentence {lvl2UnscrambleIndex + 1} / {lvl2UnscrambleQuestions.length}
                         </span>
                       </div>
 
-                      <div className="flex flex-col items-center mb-3">
+                      <div className="flex flex-col sm:flex-row items-center justify-center gap-6 my-1">
                         <div
-                          className={`w-24 h-24 rounded-2xl ${currentLvl2UnscrambleQ.color.bg} shadow-md border-4 border-white ring-2 ring-gray-100 mb-2.5 transition-all`}
+                          className={`w-32 h-32 rounded-3xl ${currentLvl2UnscrambleQ.color.bg} shadow-lg border-4 border-white ring-2 ring-gray-100 transition-all shrink-0`}
                         />
-                        <button
-                          type="button"
-                          onClick={() => speak(currentLvl2UnscrambleQ.targetSentence)}
-                          className="inline-flex items-center gap-1.5 bg-gray-900 text-white px-4 py-1.5 rounded-full font-black text-sm shadow hover:bg-gray-800 transition"
-                        >
-                          <Volume2 size={16} /> Listen to the Sentence
-                        </button>
-                        <p className="text-[11px] font-black uppercase tracking-wider text-indigo-500 mt-1.5">
-                          {currentLvl2UnscrambleQ.hintLabel}
-                        </p>
+                        <div className="flex flex-col items-center sm:items-start gap-2">
+                          <button
+                            type="button"
+                            onClick={() => speak(currentLvl2UnscrambleQ.targetSentence)}
+                            className="inline-flex items-center gap-2 bg-gray-900 text-white px-5 py-2.5 rounded-full font-black text-base shadow hover:bg-gray-800 transition"
+                          >
+                            <Volume2 size={20} /> Listen to the Sentence
+                          </button>
+                          <p className="text-xs md:text-sm font-black uppercase tracking-wider text-indigo-500">
+                            {currentLvl2UnscrambleQ.hintLabel}
+                          </p>
+                        </div>
                       </div>
 
                       {/* Underline Slots for Each Word in the Sentence */}
-                      <div className="bg-indigo-50 border-2 border-indigo-200 rounded-2xl py-3 px-4 mb-3 flex items-center justify-center gap-3 flex-wrap">
+                      <div className="bg-indigo-50 border-2 border-indigo-200 rounded-2xl py-4 px-6 max-w-3xl mx-auto w-full flex items-center justify-center gap-4 flex-wrap">
                         {currentLvl2UnscrambleQ.tokens.map((_, idx) => {
                           const placedTok = lvl2UnscrambleChosen[idx];
                           const isNextSlot =
@@ -1417,13 +1414,13 @@ export default function ColorToyAdventure() {
                           return (
                             <div
                               key={idx}
-                              className={`min-w-[82px] h-11 px-3 border-b-4 flex items-center justify-center text-lg font-black transition-all ${
+                              className={`min-w-[105px] h-14 px-4 border-b-4 flex items-center justify-center text-2xl font-black transition-all ${
                                 placedTok
                                   ? lvl2UnscrambleFeedback === 'correct'
-                                    ? 'border-emerald-500 text-emerald-700 bg-emerald-100/70 rounded-t-lg'
+                                    ? 'border-emerald-500 text-emerald-700 bg-emerald-100/70 rounded-t-xl'
                                     : lvl2UnscrambleFeedback === 'wrong'
-                                    ? 'border-rose-500 text-rose-700 bg-rose-100/70 rounded-t-lg'
-                                    : 'border-indigo-600 text-indigo-800 bg-white rounded-t-lg shadow-sm'
+                                    ? 'border-rose-500 text-rose-700 bg-rose-100/70 rounded-t-xl'
+                                    : 'border-indigo-600 text-indigo-800 bg-white rounded-t-xl shadow-sm'
                                   : isNextSlot
                                   ? 'border-pink-500 text-pink-400'
                                   : 'border-indigo-300 text-transparent'
@@ -1439,33 +1436,33 @@ export default function ColorToyAdventure() {
                             <button
                               type="button"
                               onClick={handleLvl2TokenUndo}
-                              className="ml-1 p-2 rounded-xl bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-100 transition"
+                              className="ml-2 p-2.5 rounded-xl bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-100 transition"
                               title="Undo last word"
                             >
-                              <Delete size={16} />
+                              <Delete size={20} />
                             </button>
                           )}
                       </div>
 
                       {lvl2UnscrambleFeedback === 'correct' && (
-                        <p className="text-emerald-600 font-black text-sm mb-2">
+                        <p className="text-emerald-600 font-black text-base">
                           🌟 Awesome! &ldquo;{currentLvl2UnscrambleQ.targetSentence}&rdquo;
                         </p>
                       )}
                       {lvl2UnscrambleFeedback === 'wrong' && (
-                        <p className="text-rose-600 font-black text-sm mb-2">
+                        <p className="text-rose-600 font-black text-base">
                           Not quite! Try putting the words in the right order.
                         </p>
                       )}
 
-                      <div className="flex flex-wrap justify-center gap-2.5">
+                      <div className="flex flex-wrap justify-center gap-3.5 pb-1">
                         {lvl2UnscramblePool.map((tok) => (
                           <button
                             key={tok.id}
                             type="button"
                             disabled={tok.used || lvl2UnscrambleFeedback === 'correct'}
                             onClick={() => handleLvl2TokenPick(tok)}
-                            className={`px-4 py-2 rounded-xl font-black text-lg border-b-4 shadow transition ${
+                            className={`px-6 py-3 rounded-2xl font-black text-2xl border-b-4 shadow transition ${
                               tok.used
                                 ? 'bg-gray-100 text-gray-300 border-gray-200 cursor-not-allowed'
                                 : 'bg-amber-400 hover:bg-amber-300 text-amber-950 border-amber-600 hover:-translate-y-0.5'
@@ -1484,21 +1481,21 @@ export default function ColorToyAdventure() {
 
           {/* ================= LEVEL 3 ================= */}
           {activeLevel === 3 && (
-            <div className="text-center max-w-2xl mx-auto w-full">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b-2 border-gray-100 text-left">
+            <div className="text-center w-full h-full flex flex-col justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b-2 border-gray-100 text-left shrink-0">
                 <div>
-                  <h2 className="text-lg md:text-xl font-black text-gray-900">Level 3: Color Mixing Lab</h2>
-                  <p className="text-xs font-bold text-gray-500">
+                  <h2 className="text-xl md:text-2xl font-black text-gray-900">Level 3: Color Mixing Lab</h2>
+                  <p className="text-xs md:text-sm font-bold text-gray-500">
                     {lvl3SubMode === 'mix'
                       ? 'Part 1: Mix two primary colors to see the result!'
                       : 'Part 2: Pick two colors that make the target color!'}
                   </p>
                 </div>
-                <div className="flex gap-1.5">
+                <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => setLvl3SubMode('mix')}
-                    className={`px-3 py-1.5 rounded-lg font-black text-xs transition ${
+                    className={`px-4 py-2 rounded-xl font-black text-xs md:text-sm transition ${
                       lvl3SubMode === 'mix'
                         ? 'bg-purple-600 text-white'
                         : 'bg-purple-100 text-purple-700 hover:bg-purple-200'
@@ -1509,7 +1506,7 @@ export default function ColorToyAdventure() {
                   <button
                     type="button"
                     onClick={startLevel3Reverse}
-                    className={`px-3 py-1.5 rounded-lg font-black text-xs transition ${
+                    className={`px-4 py-2 rounded-xl font-black text-xs md:text-sm transition ${
                       lvl3SubMode === 'reverse'
                         ? 'bg-indigo-600 text-white'
                         : 'bg-indigo-100 text-indigo-700 hover:bg-indigo-200'
@@ -1522,10 +1519,10 @@ export default function ColorToyAdventure() {
 
               {/* Stage 1: Mix two colors -> Result */}
               {lvl3SubMode === 'mix' && (
-                <div>
-                  <div className="flex items-center justify-center gap-3 sm:gap-4 my-3">
+                <div className="flex-1 flex flex-col justify-between pt-2">
+                  <div className="flex items-center justify-center gap-4 sm:gap-6 my-2">
                     <div
-                      className={`w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-4 border-dashed flex items-center justify-center font-black text-base shadow-inner ${
+                      className={`w-28 h-28 sm:w-32 sm:h-32 rounded-3xl border-4 border-dashed flex items-center justify-center font-black text-xl shadow-inner ${
                         mixSlot1
                           ? `${COLORS.find((c) => c.id === mixSlot1)?.bg} text-white border-white`
                           : 'bg-gray-50 border-gray-300 text-gray-400'
@@ -1534,10 +1531,10 @@ export default function ColorToyAdventure() {
                       {mixSlot1 || '?'}
                     </div>
 
-                    <span className="text-2xl font-black text-gray-400">+</span>
+                    <span className="text-3xl font-black text-gray-400">+</span>
 
                     <div
-                      className={`w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-4 border-dashed flex items-center justify-center font-black text-base shadow-inner ${
+                      className={`w-28 h-28 sm:w-32 sm:h-32 rounded-3xl border-4 border-dashed flex items-center justify-center font-black text-xl shadow-inner ${
                         mixSlot2
                           ? `${COLORS.find((c) => c.id === mixSlot2)?.bg} text-white border-white`
                           : 'bg-gray-50 border-gray-300 text-gray-400'
@@ -1546,10 +1543,10 @@ export default function ColorToyAdventure() {
                       {mixSlot2 || '?'}
                     </div>
 
-                    <span className="text-2xl font-black text-gray-400">=</span>
+                    <span className="text-3xl font-black text-gray-400">=</span>
 
                     <div
-                      className={`w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border-4 flex flex-col items-center justify-center font-black text-lg shadow-md transition-all ${
+                      className={`w-32 h-32 sm:w-36 sm:h-36 rounded-3xl border-4 flex flex-col items-center justify-center font-black text-2xl shadow-md transition-all ${
                         currentMixResult
                           ? `${COLORS.find((c) => c.id === currentMixResult.result)?.bg} text-white border-white scale-105`
                           : 'bg-gray-100 border-gray-200 text-gray-400'
@@ -1557,7 +1554,7 @@ export default function ColorToyAdventure() {
                     >
                       {currentMixResult ? (
                         <>
-                          <Sparkles size={16} className="mb-0.5" />
+                          <Sparkles size={20} className="mb-1" />
                           {currentMixResult.result}
                         </>
                       ) : (
@@ -1566,15 +1563,15 @@ export default function ColorToyAdventure() {
                     </div>
                   </div>
 
-                  <p className="text-sm font-black text-indigo-700 mb-3 min-h-[22px]">{mixMessage}</p>
+                  <p className="text-base md:text-lg font-black text-indigo-700 min-h-[26px]">{mixMessage}</p>
 
-                  <div className="flex justify-center gap-3 mb-4">
+                  <div className="flex justify-center gap-4 my-1">
                     {primaryColors.map((c) => (
                       <button
                         key={c.id}
                         type="button"
                         onClick={() => handlePickMixColor(c.id)}
-                        className={`${c.bg} ${c.text} px-5 py-2.5 rounded-xl font-black text-base shadow hover:scale-105 active:scale-95 transition border-4 border-white ring-2 ring-gray-200`}
+                        className={`${c.bg} ${c.text} px-8 py-3.5 rounded-2xl font-black text-xl shadow hover:scale-105 active:scale-95 transition border-4 border-white ring-2 ring-gray-200`}
                       >
                         {c.name}
                       </button>
@@ -1582,26 +1579,26 @@ export default function ColorToyAdventure() {
                     <button
                       type="button"
                       onClick={resetMixSlots}
-                      className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3.5 py-2.5 rounded-xl font-black text-xs flex items-center gap-1 transition"
+                      className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-5 py-3.5 rounded-2xl font-black text-sm flex items-center gap-1.5 transition"
                     >
-                      <RotateCcw size={14} /> Clear
+                      <RotateCcw size={16} /> Clear
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2.5">
+                  <div className="grid grid-cols-3 gap-3.5 max-w-4xl mx-auto w-full">
                     {MIX_RECIPES.map((r) => {
                       const unlocked = mixedFound.includes(r.id);
                       const resObj = COLORS.find((c) => c.id === r.result);
                       return (
                         <div
                           key={r.id}
-                          className={`p-2.5 rounded-xl border-2 font-black text-xs flex items-center justify-center gap-1.5 ${
+                          className={`p-3 rounded-2xl border-2 font-black text-sm md:text-base flex items-center justify-center gap-2 ${
                             unlocked
                               ? `${resObj?.bg} text-white border-white shadow`
                               : 'bg-gray-50 text-gray-400 border-gray-200'
                           }`}
                         >
-                          {unlocked ? <CheckCircle2 size={15} /> : null}
+                          {unlocked ? <CheckCircle2 size={18} /> : null}
                           <span>{unlocked ? r.label : '??? + ??? = ???'}</span>
                         </div>
                       );
@@ -1612,42 +1609,42 @@ export default function ColorToyAdventure() {
 
               {/* Stage 2: Given Result -> Pick Two Primary Colors */}
               {lvl3SubMode === 'reverse' && (
-                <div>
+                <div className="flex-1 flex flex-col justify-between pt-2">
                   {revRecipes.length === 0 ? (
                     <button
                       type="button"
                       onClick={startLevel3Reverse}
-                      className="bg-indigo-600 text-white font-black px-5 py-2.5 rounded-xl text-sm"
+                      className="bg-indigo-600 text-white font-black px-6 py-3 rounded-2xl text-base m-auto"
                     >
                       Start Part 2
                     </button>
                   ) : (
                     <>
-                      <div className="mb-2">
-                        <span className="bg-indigo-100 text-indigo-700 font-black text-[11px] px-2.5 py-0.5 rounded-full">
+                      <div>
+                        <span className="bg-indigo-100 text-indigo-700 font-black text-xs px-3 py-1 rounded-full">
                           Target {revIndex + 1} / {revRecipes.length}
                         </span>
                       </div>
 
                       {/* Target Result Shown First */}
-                      <div className="flex flex-col items-center mb-3">
+                      <div className="flex flex-col items-center">
                         <p className="text-xs font-black uppercase tracking-wider text-gray-500 mb-1">
                           Goal Color
                         </p>
                         <div
-                          className={`w-24 h-24 rounded-2xl ${
+                          className={`w-28 h-28 rounded-3xl ${
                             COLORS.find((c) => c.id === currentRevRecipe.result)?.bg
                           } text-white border-4 border-white shadow-md flex flex-col items-center justify-center`}
                         >
-                          <Sparkles size={18} className="mb-0.5" />
-                          <span className="text-xl font-black">{currentRevRecipe.result}</span>
+                          <Sparkles size={20} className="mb-0.5" />
+                          <span className="text-2xl font-black">{currentRevRecipe.result}</span>
                         </div>
                       </div>
 
                       {/* Two Slots to Fill */}
-                      <div className="flex items-center justify-center gap-3 my-3">
+                      <div className="flex items-center justify-center gap-4 my-1">
                         <div
-                          className={`w-20 h-20 rounded-2xl border-4 border-dashed flex items-center justify-center font-black text-base ${
+                          className={`w-24 h-24 rounded-3xl border-4 border-dashed flex items-center justify-center font-black text-xl ${
                             revSlot1
                               ? `${COLORS.find((c) => c.id === revSlot1)?.bg} text-white border-white shadow`
                               : 'bg-gray-50 border-gray-300 text-gray-400'
@@ -1656,10 +1653,10 @@ export default function ColorToyAdventure() {
                           {revSlot1 || '?'}
                         </div>
 
-                        <span className="text-2xl font-black text-gray-400">+</span>
+                        <span className="text-3xl font-black text-gray-400">+</span>
 
                         <div
-                          className={`w-20 h-20 rounded-2xl border-4 border-dashed flex items-center justify-center font-black text-base ${
+                          className={`w-24 h-24 rounded-3xl border-4 border-dashed flex items-center justify-center font-black text-xl ${
                             revSlot2
                               ? `${COLORS.find((c) => c.id === revSlot2)?.bg} text-white border-white shadow`
                               : 'bg-gray-50 border-gray-300 text-gray-400'
@@ -1668,10 +1665,10 @@ export default function ColorToyAdventure() {
                           {revSlot2 || '?'}
                         </div>
 
-                        <span className="text-2xl font-black text-gray-400">=</span>
+                        <span className="text-3xl font-black text-gray-400">=</span>
 
                         <div
-                          className={`w-20 h-20 rounded-2xl border-4 border-white flex items-center justify-center font-black text-base text-white shadow ${
+                          className={`w-24 h-24 rounded-3xl border-4 border-white flex items-center justify-center font-black text-xl text-white shadow ${
                             COLORS.find((c) => c.id === currentRevRecipe.result)?.bg
                           }`}
                         >
@@ -1680,28 +1677,28 @@ export default function ColorToyAdventure() {
                       </div>
 
                       {revFeedback === 'wrong' && (
-                        <p className="text-rose-600 font-black text-xs mb-2">
+                        <p className="text-rose-600 font-black text-sm">
                           Oops! Those two colors don&apos;t make {currentRevRecipe.result}.
                         </p>
                       )}
                       {revFeedback === 'same' && (
-                        <p className="text-amber-600 font-black text-xs mb-2">
+                        <p className="text-amber-600 font-black text-sm">
                           Pick a different second color!
                         </p>
                       )}
                       {revFeedback === 'correct' && (
-                        <p className="text-emerald-600 font-black text-xs mb-2">
+                        <p className="text-emerald-600 font-black text-sm">
                           ✨ Great job! {revSlot1} + {revSlot2} = {currentRevRecipe.result}!
                         </p>
                       )}
 
-                      <div className="flex justify-center gap-3">
+                      <div className="flex justify-center gap-4 pb-1">
                         {primaryColors.map((c) => (
                           <button
                             key={c.id}
                             type="button"
                             onClick={() => handlePickRevColor(c.id)}
-                            className={`${c.bg} ${c.text} px-5 py-2.5 rounded-xl font-black text-base shadow hover:scale-105 active:scale-95 transition border-4 border-white ring-2 ring-gray-200`}
+                            className={`${c.bg} ${c.text} px-8 py-3.5 rounded-2xl font-black text-xl shadow hover:scale-105 active:scale-95 transition border-4 border-white ring-2 ring-gray-200`}
                           >
                             {c.name}
                           </button>
@@ -1709,9 +1706,9 @@ export default function ColorToyAdventure() {
                         <button
                           type="button"
                           onClick={resetRevSlots}
-                          className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3.5 py-2.5 rounded-xl font-black text-xs flex items-center gap-1 transition"
+                          className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-5 py-3.5 rounded-2xl font-black text-sm flex items-center gap-1.5 transition"
                         >
-                          <RotateCcw size={14} /> Clear
+                          <RotateCcw size={16} /> Clear
                         </button>
                       </div>
                     </>
@@ -1723,28 +1720,145 @@ export default function ColorToyAdventure() {
 
           {/* ================= LEVEL 4 ================= */}
           {activeLevel === 4 && (
-            <div className="text-center max-w-3xl mx-auto w-full">
-              <div className="flex items-center justify-between mb-2.5 pb-2 border-b-2 border-gray-100 text-left">
+            <div className="text-center w-full h-full flex flex-col justify-between">
+              <div className="flex items-center justify-between pb-2.5 border-b-2 border-gray-100 text-left shrink-0">
                 <div>
-                  <h2 className="text-lg md:text-xl font-black text-gray-900">Level 4: Toy Shop Q&amp;A</h2>
-                  <p className="text-xs font-bold text-gray-500">Pick BOTH the color and the toy name!</p>
+                  <h2 className="text-xl md:text-2xl font-black text-gray-900">Level 4: Toy Shop Q&amp;A</h2>
+                  <p className="text-xs md:text-sm font-bold text-gray-500">Pick BOTH the color and the toy name!</p>
                 </div>
-                <span className="bg-sky-100 text-sky-700 font-black text-xs px-2.5 py-1 rounded-full">
+                <span className="bg-sky-100 text-sky-700 font-black text-xs md:text-sm px-3.5 py-1 rounded-full">
                   Toy {lvl4Index + 1} / {lvl4Questions.length || 5}
                 </span>
               </div>
 
               {lvl4Feedback === 'finished' ? (
-                <div className="py-4">
-                  <Trophy size={48} className="mx-auto text-yellow-400 mb-2" />
-                  <h3 className="text-2xl font-black text-gray-900 mb-1">Congratulations!</h3>
-                  <p className="text-gray-600 font-bold text-sm mb-0.5">
+                <div className="my-auto py-4">
+                  <Trophy size={64} className="mx-auto text-yellow-400 mb-3" />
+                  <h3 className="text-3xl font-black text-gray-900 mb-1">Congratulations!</h3>
+                  <p className="text-gray-600 font-bold text-base mb-1">
                     Progress Stars: {masteryStars} / {maxMasteryStars}
                   </p>
-                  <p className="text-indigo-600 font-black text-sm mb-4">
-                    Cumulative Total Stars: {cumulativeStars} ★
+                  <p className="text-indigo-600 font-black text-base mb-5">
+                    Total Earned Stars: {cumulativeStars} ★
                   </p>
                   <button
                     type="button"
                     onClick={startLevel4}
-                    className="bg-pink-600 hover:bg-pink-700 text-white font-black text-sm px-6 py-2.
+                    className="bg-pink-600 hover:bg-pink-700 text-white font-black text-base px-8 py-3.5 rounded-2xl shadow transition inline-flex items-center gap-2"
+                  >
+                    <RotateCcw size={18} /> Play Level 4 Again
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {/* Top Row: Toy Illustration + Sentence Preview Side-by-Side */}
+                  <div className="flex flex-col sm:flex-row items-center justify-center gap-6 my-1">
+                    <div className="bg-gradient-to-b from-sky-50 to-indigo-50 border-2 border-sky-100 rounded-3xl p-3 shrink-0">
+                      <ToyIllustration
+                        toyId={currentLvl4Q.toy.id}
+                        hexColor={currentLvl4Q.color.hex}
+                      />
+                    </div>
+
+                    <div className="flex flex-col items-center sm:items-start gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => speak('What is it? What color is it?')}
+                        className="inline-flex items-center gap-2 bg-gray-900 text-white px-5 py-2 rounded-full font-black text-sm md:text-base shadow hover:bg-gray-800 transition"
+                      >
+                        <Volume2 size={18} /> What is it? What color is it?
+                      </button>
+
+                      <div className="bg-amber-50 border-2 border-amber-200 rounded-2xl py-2.5 px-6">
+                        <p className="text-2xl md:text-3xl font-black text-gray-900">
+                          It&apos;s a{' '}
+                          <span className="inline-block min-w-[110px] border-b-4 border-pink-500 text-pink-600 px-1.5">
+                            {lvl4ChosenColor || '___'}
+                          </span>{' '}
+                          <span className="inline-block min-w-[110px] border-b-4 border-sky-500 text-sky-600 px-1.5">
+                            {lvl4ChosenToy || '___'}
+                          </span>
+                          .
+                        </p>
+                      </div>
+
+                      {lvl4Feedback === 'wrong' && (
+                        <p className="text-rose-600 font-black text-sm">
+                          Not quite! Check both the color and the toy.
+                        </p>
+                      )}
+                      {lvl4Feedback === 'correct' && (
+                        <p className="text-emerald-600 font-black text-sm">
+                          🌟 Great! It&apos;s a {lvl4ChosenColor} {lvl4ChosenToy}!
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Two Columns: Step 1 Color, Step 2 Toy */}
+                  <div className="grid grid-cols-2 gap-4 text-left">
+                    <div className="bg-pink-50/60 p-3.5 rounded-2xl border border-pink-100">
+                      <p className="text-xs font-black uppercase tracking-wider text-pink-600 mb-2">
+                        Step 1: Choose the Color
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {COLORS.map((c) => {
+                          const active = lvl4ChosenColor === c.id;
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              disabled={lvl4Solved}
+                              onClick={() => handleLvl4ColorPick(c.id)}
+                              className={`py-2 px-3 rounded-xl font-black text-sm md:text-base border-2 transition flex items-center gap-2 ${
+                                active
+                                  ? 'bg-pink-600 text-white border-pink-700 shadow'
+                                  : 'bg-white text-gray-800 border-gray-200 hover:border-pink-400'
+                              }`}
+                            >
+                              <span
+                                className="w-4 h-4 rounded-full border border-black/20 shrink-0"
+                                style={{ backgroundColor: c.hex }}
+                              />
+                              {c.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="bg-sky-50/60 p-3.5 rounded-2xl border border-sky-100">
+                      <p className="text-xs font-black uppercase tracking-wider text-sky-600 mb-2">
+                        Step 2: Choose the Toy
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {TOYS.map((t) => {
+                          const active = lvl4ChosenToy === t.id;
+                          return (
+                            <button
+                              key={t.id}
+                              type="button"
+                              disabled={lvl4Solved}
+                              onClick={() => handleLvl4ToyPick(t.id)}
+                              className={`py-2 px-3 rounded-xl font-black text-sm md:text-base border-2 transition ${
+                                active
+                                  ? 'bg-sky-600 text-white border-sky-700 shadow'
+                                  : 'bg-white text-gray-800 border-gray-200 hover:border-sky-400'
+                              }`}
+                            >
+                              {t.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
