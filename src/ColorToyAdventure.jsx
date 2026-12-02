@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Volume2, CheckCircle2, Sparkles, ArrowRight, RotateCcw, Trophy, Palette, Delete, Star, Keyboard } from 'lucide-react';
+import { Volume2, CheckCircle2, Sparkles, ArrowRight, RotateCcw, Trophy, Palette, Delete, Star, Keyboard, BookOpen, X } from 'lucide-react';
 
 const COLORS = [
   { id: 'yellow', name: 'yellow', hex: '#FACC15', bg: 'bg-yellow-400', border: 'border-yellow-500', text: 'text-yellow-950', lightBg: 'bg-yellow-50' },
@@ -140,6 +140,12 @@ export default function ColorToyAdventure() {
   const [activeLevel, setActiveLevel] = useState(1);
   const [completedLevels, setCompletedLevels] = useState([]);
 
+  // Popup Modal for Correct Answer Color Word
+  const [correctPopup, setCorrectPopup] = useState(null); // { word, subText, colorObj }
+
+  // Magic Dictionary Modal for Spelling Reference
+  const [showMagicDict, setShowMagicDict] = useState(false);
+
   // Two Star Categories (Reset on page refresh / F5):
   // 1) levelStars: progress toward mastery (21 + 14 + 6 + 7 = 48)
   // 2) cumulativeStars: total stars earned in the current session
@@ -147,6 +153,7 @@ export default function ColorToyAdventure() {
   const [cumulativeStars, setCumulativeStars] = useState(0);
 
   const audioCtxRef = useRef(null);
+  const correctAudioRef = useRef(null);
   const typingInputRef = useRef(null);
 
   // Level 1 states: Explore + Listening (7 colors) + Tile Spelling (7 colors) + Keyboard Dictation (7 colors)
@@ -210,6 +217,17 @@ export default function ColorToyAdventure() {
   const [lvl4Solved, setLvl4Solved] = useState(false);
   const [lvl4Feedback, setLvl4Feedback] = useState(null);
 
+  const triggerCorrectPopup = useCallback((colorObj, wordOverride = null, subText = null, duration = 900) => {
+    setCorrectPopup({
+      colorObj,
+      word: wordOverride || colorObj.name,
+      subText,
+    });
+    setTimeout(() => {
+      setCorrectPopup(null);
+    }, duration);
+  }, []);
+
   const addStar = useCallback((lvl, maxStars) => {
     setLevelStars((prev) => ({
       ...prev,
@@ -221,7 +239,7 @@ export default function ColorToyAdventure() {
   const masteryStars = levelStars[1] + levelStars[2] + levelStars[3] + levelStars[4];
   const maxMasteryStars = 48;
 
-  const playSound = useCallback((type) => {
+  const playFallbackSuccess = useCallback(() => {
     try {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return;
@@ -236,38 +254,75 @@ export default function ColorToyAdventure() {
       const gain = ctx.createGain();
       osc.connect(gain);
       gain.connect(ctx.destination);
-
       const now = ctx.currentTime;
-      if (type === 'pop') {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(520, now);
-        osc.frequency.exponentialRampToValueAtTime(780, now + 0.08);
-        gain.gain.setValueAtTime(0.15, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
-        osc.start(now);
-        osc.stop(now + 0.09);
-      } else if (type === 'success') {
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(523.25, now);
-        osc.frequency.setValueAtTime(659.25, now + 0.1);
-        osc.frequency.setValueAtTime(783.99, now + 0.2);
-        gain.gain.setValueAtTime(0.2, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
-        osc.start(now);
-        osc.stop(now + 0.35);
-      } else if (type === 'error') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(220, now);
-        osc.frequency.linearRampToValueAtTime(160, now + 0.2);
-        gain.gain.setValueAtTime(0.15, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
-        osc.start(now);
-        osc.stop(now + 0.22);
-      }
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.1);
+      osc.frequency.setValueAtTime(783.99, now + 0.2);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+      osc.start(now);
+      osc.stop(now + 0.35);
     } catch {
-      // Ignore audio errors on restricted browsers
+      // Ignore audio errors
     }
   }, []);
+
+  const playSound = useCallback(
+    (type) => {
+      try {
+        if (type === 'success') {
+          if (!correctAudioRef.current) {
+            correctAudioRef.current = new Audio('/correct.mp3');
+          }
+          correctAudioRef.current.currentTime = 0;
+          const playPromise = correctAudioRef.current.play();
+          if (playPromise !== undefined) {
+            playPromise.catch(() => {
+              playFallbackSuccess();
+            });
+          }
+          return;
+        }
+
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtxRef.current) {
+          audioCtxRef.current = new AudioContextClass();
+        }
+        const ctx = audioCtxRef.current;
+        if (ctx.state === 'suspended') {
+          ctx.resume();
+        }
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        const now = ctx.currentTime;
+        if (type === 'pop') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.08);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        } else if (type === 'error') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(160, now + 0.2);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        }
+      } catch {
+        // Ignore audio errors on restricted browsers
+      }
+    },
+    [playFallbackSuccess]
+  );
 
   // Female English voice slowed down by 10% (0.82)
   const speak = useCallback((text) => {
@@ -291,6 +346,19 @@ export default function ColorToyAdventure() {
 
     window.speechSynthesis.speak(utterance);
   }, []);
+
+  const openMagicDictionary = () => {
+    playSound('pop');
+    setShowMagicDict(true);
+  };
+
+  const closeMagicDictionary = () => {
+    playSound('pop');
+    setShowMagicDict(false);
+    if (activeLevel === 1 && lvl1Mode === 'type' && typingInputRef.current) {
+      setTimeout(() => typingInputRef.current && typingInputRef.current.focus(), 50);
+    }
+  };
 
   const markLevelComplete = useCallback((lvl) => {
     setCompletedLevels((prev) => (prev.includes(lvl) ? prev : [...prev, lvl]));
@@ -363,7 +431,7 @@ export default function ColorToyAdventure() {
     setLvl4ChosenToy(null);
     setLvl4Solved(false);
     setLvl4Feedback(null);
-    setTimeout(() => speak('What is it? What color is it?'), 250);
+    setTimeout(() => speak('What is it?'), 250);
   }, [speak]);
 
   useEffect(() => {
@@ -375,10 +443,10 @@ export default function ColorToyAdventure() {
   }, [activeLevel, startLevel2Fill, startLevel4]);
 
   useEffect(() => {
-    if (activeLevel === 1 && lvl1Mode === 'type' && typingInputRef.current) {
+    if (activeLevel === 1 && lvl1Mode === 'type' && typingInputRef.current && !showMagicDict) {
       typingInputRef.current.focus();
     }
-  }, [activeLevel, lvl1Mode, lvl1TypeTarget]);
+  }, [activeLevel, lvl1Mode, lvl1TypeTarget, showMagicDict]);
 
   // --- Level 1 Handlers ---
   const handleExploreColor = (colorObj) => {
@@ -405,7 +473,7 @@ export default function ColorToyAdventure() {
       setLvl1SpellInput([]);
       setLvl1SpellPool(getScrambledLetters(colorObj.name));
       setLvl1SpellFeedback(null);
-      setTimeout(() => speak(`Spell ${colorObj.name}`), 200);
+      setTimeout(() => speak(colorObj.name), 200);
     },
     [speak]
   );
@@ -441,6 +509,7 @@ export default function ColorToyAdventure() {
     if (colorObj.id === lvl1QuizTarget.id) {
       playSound('success');
       setLvl1Feedback('correct');
+      triggerCorrectPopup(colorObj, colorObj.name, null, 850);
       addStar(1, 21);
       const newScore = lvl1QuizScore + 1;
       setLvl1QuizScore(newScore);
@@ -474,6 +543,7 @@ export default function ColorToyAdventure() {
       if (currentWord === lvl1SpellTarget.name) {
         playSound('success');
         setLvl1SpellFeedback('correct');
+        triggerCorrectPopup(lvl1SpellTarget, lvl1SpellTarget.name, null, 900);
         addStar(1, 21);
         const nextScore = lvl1SpellScore + 1;
         setLvl1SpellScore(nextScore);
@@ -524,6 +594,7 @@ export default function ColorToyAdventure() {
       if (cleaned === lvl1TypeTarget.name.toLowerCase()) {
         playSound('success');
         setLvl1TypeFeedback('correct');
+        triggerCorrectPopup(lvl1TypeTarget, lvl1TypeTarget.name, null, 900);
         addStar(1, 21);
         const nextScore = lvl1TypeScore + 1;
         setLvl1TypeScore(nextScore);
@@ -550,6 +621,7 @@ export default function ColorToyAdventure() {
       lvl1TypeQueue,
       playSound,
       speak,
+      triggerCorrectPopup,
       addStar,
       markLevelComplete,
       setupTypeChallenge,
@@ -585,6 +657,7 @@ export default function ColorToyAdventure() {
     if (colorObj.id === currentLvl2FillColor.id) {
       playSound('success');
       setLvl2IsCorrect(true);
+      triggerCorrectPopup(colorObj, colorObj.name, `It's ${colorObj.name}.`, 1000);
       addStar(2, 14);
       setLvl2FillDoneCount((prev) => Math.min(COLORS.length, prev + 1));
 
@@ -630,6 +703,12 @@ export default function ColorToyAdventure() {
       if (built === currentLvl2UnscrambleQ.targetSentence) {
         playSound('success');
         setLvl2UnscrambleFeedback('correct');
+        triggerCorrectPopup(
+          currentLvl2UnscrambleQ.color,
+          currentLvl2UnscrambleQ.color.name,
+          currentLvl2UnscrambleQ.targetSentence,
+          1100
+        );
         addStar(2, 14);
         setLvl2UnscrambleDoneCount((prev) => Math.min(COLORS.length, prev + 1));
 
@@ -693,6 +772,8 @@ export default function ColorToyAdventure() {
       );
       if (recipe) {
         playSound('success');
+        const resColorObj = COLORS.find((c) => c.id === recipe.result) || COLORS[0];
+        triggerCorrectPopup(resColorObj, recipe.result, recipe.label, 1100);
         const sentence = `${mixSlot1} and ${colorId} make ${recipe.result}!`;
         setMixMessage(`✨ ${sentence}`);
         setMixedFound((prev) => {
@@ -754,6 +835,8 @@ export default function ColorToyAdventure() {
     if (isMatch) {
       playSound('success');
       setRevFeedback('correct');
+      const resColorObj = COLORS.find((c) => c.id === currentRevRecipe.result) || COLORS[0];
+      triggerCorrectPopup(resColorObj, currentRevRecipe.result, currentRevRecipe.label, 1000);
       setRevSolvedList((prev) => {
         if (!prev.includes(currentRevRecipe.id)) {
           addStar(3, 6);
@@ -803,6 +886,12 @@ export default function ColorToyAdventure() {
       playSound('success');
       setLvl4Solved(true);
       setLvl4Feedback('correct');
+      triggerCorrectPopup(
+        currentLvl4Q.color,
+        currentLvl4Q.color.name,
+        `It's a ${pickedColor} ${pickedToy}!`,
+        1050
+      );
       addStar(4, 7);
 
       setTimeout(() => {
@@ -816,7 +905,7 @@ export default function ColorToyAdventure() {
           setLvl4ChosenToy(null);
           setLvl4Solved(false);
           setLvl4Feedback(null);
-          speak('What is it? What color is it?');
+          speak('What is it?');
         }
       }, 1100);
     } else {
@@ -845,7 +934,89 @@ export default function ColorToyAdventure() {
   };
 
   return (
-    <div className="h-[calc(100vh-4.5rem)] overflow-hidden bg-gradient-to-b from-amber-50 via-rose-50 to-sky-50 pt-3 pb-2.5 px-2 sm:px-4 font-sans flex flex-col justify-center">
+    <div className="h-[calc(100vh-4.5rem)] overflow-hidden bg-gradient-to-b from-amber-50 via-rose-50 to-sky-50 pt-3 pb-2.5 px-2 sm:px-4 font-sans flex flex-col justify-center relative">
+      {/* Correct Answer Color Word Popup Modal */}
+      {correctPopup && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-[2px] pointer-events-none">
+          <div
+            className={`${correctPopup.colorObj.bg} ${correctPopup.colorObj.text} border-8 border-white rounded-[2.5rem] px-12 py-8 shadow-2xl flex flex-col items-center justify-center transform scale-100 animate-bounce`}
+          >
+            <div className="flex items-center gap-2 text-sm font-black uppercase tracking-widest opacity-90 mb-1">
+              <CheckCircle2 size={24} /> Correct!
+            </div>
+            <div className="text-5xl md:text-6xl font-black tracking-wide">
+              {correctPopup.word}
+            </div>
+            {correctPopup.subText && (
+              <div className="mt-2 text-xl md:text-2xl font-black opacity-95">
+                {correctPopup.subText}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Magic Dictionary Modal (Summoned when forgetting spelling) */}
+      {showMagicDict && (
+        <div
+          onClick={closeMagicDictionary}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-gradient-to-b from-amber-50 to-white border-4 border-amber-400 rounded-[2rem] max-w-2xl w-full p-6 shadow-2xl relative"
+          >
+            <button
+              type="button"
+              onClick={closeMagicDictionary}
+              className="absolute top-4 right-4 p-2 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 transition"
+              aria-label="Close Magic Dictionary"
+            >
+              <X size={22} />
+            </button>
+
+            <div className="flex items-center justify-center gap-2.5 mb-1">
+              <span className="bg-amber-400 text-amber-950 p-2 rounded-2xl shadow-xs">
+                <BookOpen size={24} />
+              </span>
+              <h3 className="text-2xl md:text-3xl font-black text-amber-950">
+                ✨ Magic Color Dictionary
+              </h3>
+            </div>
+            <p className="text-center text-sm font-bold text-amber-800 mb-4">
+              Tap any color card to hear its name and check the spelling!
+            </p>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {COLORS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => {
+                    playSound('pop');
+                    speak(c.name);
+                  }}
+                  className={`${c.bg} ${c.text} rounded-2xl py-4 px-3 flex flex-col items-center justify-center shadow-md hover:scale-105 active:scale-95 transition border-4 border-white ring-2 ring-amber-200`}
+                >
+                  <Volume2 size={20} className="mb-1 opacity-90" />
+                  <span className="text-xl md:text-2xl font-black tracking-wide">{c.name}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-5 text-center">
+              <button
+                type="button"
+                onClick={closeMagicDictionary}
+                className="bg-amber-500 hover:bg-amber-600 text-white font-black text-base px-8 py-2.5 rounded-2xl shadow transition"
+              >
+                Got it! Back to Spelling
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="max-w-7xl w-full mx-auto flex flex-col h-full max-h-full">
         {/* Header + Dual Star Counters */}
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2 shrink-0 px-1">
@@ -1045,9 +1216,6 @@ export default function ColorToyAdventure() {
                     {lvl1Feedback === 'wrong' && (
                       <p className="text-rose-600 font-black text-base">Oops! Listen again and pick the right color.</p>
                     )}
-                    {lvl1Feedback === 'correct' && (
-                      <p className="text-emerald-600 font-black text-base">✨ {lvl1QuizTarget.name}!</p>
-                    )}
                   </div>
 
                   <div className="grid grid-cols-4 gap-3.5 flex-1 mt-1.5">
@@ -1068,18 +1236,31 @@ export default function ColorToyAdventure() {
 
               {/* Mode 3: Tile Spelling Quiz */}
               {lvl1Mode === 'spell' && (
-                <div className="flex-1 flex flex-col justify-center items-center text-center max-w-2xl mx-auto w-full">
+                <div className="flex-1 flex flex-col justify-center items-center text-center max-w-2xl mx-auto w-full relative">
                   <div className="flex flex-col items-center mb-3">
-                    <div
-                      className={`w-28 h-28 rounded-3xl ${lvl1SpellTarget.bg} border-4 border-white shadow-lg flex items-center justify-center mb-1.5`}
-                    >
+                    <div className="flex items-center gap-3 mb-1.5">
+                      <div
+                        className={`w-28 h-28 rounded-3xl ${lvl1SpellTarget.bg} border-4 border-white shadow-lg flex items-center justify-center`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => speak(lvl1SpellTarget.name)}
+                          className="bg-white/90 hover:bg-white text-gray-900 p-3 rounded-full shadow transition"
+                          title="Listen"
+                        >
+                          <Volume2 size={26} />
+                        </button>
+                      </div>
+
                       <button
                         type="button"
-                        onClick={() => speak(lvl1SpellTarget.name)}
-                        className="bg-white/90 hover:bg-white text-gray-900 p-3 rounded-full shadow transition"
-                        title="Listen"
+                        onClick={openMagicDictionary}
+                        className="inline-flex flex-col items-center justify-center gap-1 bg-amber-100 hover:bg-amber-200 text-amber-900 border-2 border-amber-400 px-3.5 py-2.5 rounded-2xl shadow-xs font-black text-xs transition hover:scale-105"
+                        title="Summon Magic Dictionary"
                       >
-                        <Volume2 size={26} />
+                        <BookOpen size={22} className="text-amber-600" />
+                        <span>Magic</span>
+                        <span>Dictionary</span>
                       </button>
                     </div>
                     <p className="text-gray-600 font-bold text-sm md:text-base">
@@ -1128,11 +1309,6 @@ export default function ColorToyAdventure() {
                     </button>
                   </div>
 
-                  {lvl1SpellFeedback === 'correct' && (
-                    <p className="text-emerald-600 font-black text-base mb-2.5">
-                      🌟 {lvl1SpellTarget.name}!
-                    </p>
-                  )}
                   {lvl1SpellFeedback === 'wrong' && (
                     <p className="text-rose-600 font-black text-base mb-2.5">
                       Try again! Put the letters in the right order.
@@ -1168,19 +1344,32 @@ export default function ColorToyAdventure() {
                   </div>
 
                   <div className="flex flex-col items-center mb-3">
-                    <div
-                      className={`w-28 h-28 rounded-3xl ${lvl1TypeTarget.bg} border-4 border-white shadow-lg flex items-center justify-center mb-1.5`}
-                    >
+                    <div className="flex items-center gap-3 mb-1.5">
+                      <div
+                        className={`w-28 h-28 rounded-3xl ${lvl1TypeTarget.bg} border-4 border-white shadow-lg flex items-center justify-center`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            speak(lvl1TypeTarget.name);
+                            if (typingInputRef.current) typingInputRef.current.focus();
+                          }}
+                          className="bg-white/90 hover:bg-white text-gray-900 p-3 rounded-full shadow transition"
+                          title="Listen again"
+                        >
+                          <Volume2 size={26} />
+                        </button>
+                      </div>
+
                       <button
                         type="button"
-                        onClick={() => {
-                          speak(lvl1TypeTarget.name);
-                          if (typingInputRef.current) typingInputRef.current.focus();
-                        }}
-                        className="bg-white/90 hover:bg-white text-gray-900 p-3 rounded-full shadow transition"
-                        title="Listen again"
+                        onClick={openMagicDictionary}
+                        className="inline-flex flex-col items-center justify-center gap-1 bg-amber-100 hover:bg-amber-200 text-amber-900 border-2 border-amber-400 px-3.5 py-2.5 rounded-2xl shadow-xs font-black text-xs transition hover:scale-105"
+                        title="Summon Magic Dictionary"
                       >
-                        <Volume2 size={26} />
+                        <BookOpen size={22} className="text-amber-600" />
+                        <span>Magic</span>
+                        <span>Dictionary</span>
                       </button>
                     </div>
                     <p className="text-gray-600 font-bold text-sm md:text-base">
@@ -1234,11 +1423,6 @@ export default function ColorToyAdventure() {
                       })}
                     </div>
 
-                    {lvl1TypeFeedback === 'correct' && (
-                      <p className="text-emerald-600 font-black text-base">
-                        🌟 &ldquo;{lvl1TypeTarget.name}&rdquo;!
-                      </p>
-                    )}
                     {lvl1TypeFeedback === 'wrong' && (
                       <p className="text-rose-600 font-black text-base">
                         Not quite! Check your spelling and try again.
@@ -1323,19 +1507,13 @@ export default function ColorToyAdventure() {
                         <p className="text-2xl md:text-3xl font-black text-gray-900">
                           It&apos;s{' '}
                           <span className="inline-block min-w-[130px] border-b-4 border-pink-500 text-pink-600 px-2">
-                            {lvl2IsCorrect ? currentLvl2FillColor.name : '___'}
+                            ___
                           </span>
                           .
                         </p>
                       </div>
                     </div>
                   </div>
-
-                  {lvl2IsCorrect && (
-                    <p className="text-emerald-600 font-black text-base">
-                      🌟 It&apos;s {currentLvl2FillColor.name}.
-                    </p>
-                  )}
 
                   <div className="grid grid-cols-4 gap-3 max-w-4xl mx-auto w-full">
                     {COLORS.map((c) => {
@@ -1439,11 +1617,6 @@ export default function ColorToyAdventure() {
                           )}
                       </div>
 
-                      {lvl2UnscrambleFeedback === 'correct' && (
-                        <p className="text-emerald-600 font-black text-base">
-                          🌟 &ldquo;{currentLvl2UnscrambleQ.targetSentence}&rdquo;
-                        </p>
-                      )}
                       {lvl2UnscrambleFeedback === 'wrong' && (
                         <p className="text-rose-600 font-black text-base">
                           Not quite! Try putting the words in the right order.
@@ -1681,11 +1854,6 @@ export default function ColorToyAdventure() {
                           Pick a different second color!
                         </p>
                       )}
-                      {revFeedback === 'correct' && (
-                        <p className="text-emerald-600 font-black text-sm">
-                          ✨ {revSlot1} + {revSlot2} = {currentRevRecipe.result}!
-                        </p>
-                      )}
 
                       <div className="flex justify-center gap-4 pb-1">
                         {primaryColors.map((c) => (
@@ -1758,10 +1926,10 @@ export default function ColorToyAdventure() {
                     <div className="flex flex-col items-center sm:items-start gap-2">
                       <button
                         type="button"
-                        onClick={() => speak('What is it? What color is it?')}
+                        onClick={() => speak('What is it?')}
                         className="inline-flex items-center gap-2 bg-gray-900 text-white px-5 py-1.5 rounded-full font-black text-sm md:text-base shadow hover:bg-gray-800 transition"
                       >
-                        <Volume2 size={18} /> What is it? What color is it?
+                        <Volume2 size={18} /> What is it?
                       </button>
 
                       <div className="bg-amber-50 border-2 border-amber-200 rounded-2xl py-2 px-6">
@@ -1780,11 +1948,6 @@ export default function ColorToyAdventure() {
                       {lvl4Feedback === 'wrong' && (
                         <p className="text-rose-600 font-black text-sm">
                           Not quite! Check both the color and the toy.
-                        </p>
-                      )}
-                      {lvl4Feedback === 'correct' && (
-                        <p className="text-emerald-600 font-black text-sm">
-                          🌟 It&apos;s a {lvl4ChosenColor} {lvl4ChosenToy}!
                         </p>
                       )}
                     </div>
