@@ -1150,8 +1150,8 @@ export default function ColorToyAdventure() {
 
               {/* Mode 1: Explore */}
               {lvl1Mode === 'explore' && (
-                <div className="flex-1 flex flex-col justify-between pt-1.5">
-                  <div className="grid grid-cols-4 gap-2.5 my-auto">
+                <div className="flex-1 flex flex-col justify-between pt-2.5 min-h-0">
+                  <div className="grid grid-cols-4 gap-3.5 flex-1 min-h-0">
                     {COLORS.map((c) => {
                       const visited = exploredColors.includes(c.id);
                       return (
@@ -1159,21 +1159,21 @@ export default function ColorToyAdventure() {
                           key={c.id}
                           type="button"
                           onClick={() => handleExploreColor(c)}
-                          className={`${c.bg} ${c.text} rounded-2xl py-2 px-3 flex flex-col items-center justify-center shadow-md hover:scale-[1.03] active:scale-95 transition-all relative border-4 border-white ring-2 ring-gray-100 h-20 md:h-22`}
+                          className={`${c.bg} ${c.text} rounded-3xl py-3 px-3 flex flex-col items-center justify-center shadow-md hover:scale-[1.03] active:scale-95 transition-all relative border-4 border-white ring-2 ring-gray-100 h-full`}
                         >
                           {visited && (
-                            <span className="absolute top-1.5 right-1.5 bg-white/90 text-emerald-600 rounded-full p-0.5">
-                              <CheckCircle2 size={14} />
+                            <span className="absolute top-2.5 right-2.5 bg-white/90 text-emerald-600 rounded-full p-1">
+                              <CheckCircle2 size={18} />
                             </span>
                           )}
-                          <Volume2 size={20} className="mb-0.5 opacity-90" />
-                          <span className="text-lg md:text-xl font-black tracking-wide">{c.name}</span>
+                          <Volume2 size={26} className="mb-1 opacity-90" />
+                          <span className="text-2xl md:text-3xl font-black tracking-wide">{c.name}</span>
                         </button>
                       );
                     })}
                   </div>
 
-                  <div className="mt-1.5 flex flex-col sm:flex-row items-center justify-between gap-2 bg-amber-50 px-5 py-2 rounded-2xl border border-amber-200 shrink-0">
+                  <div className="mt-2.5 flex flex-col sm:flex-row items-center justify-between gap-2 bg-amber-50 px-5 py-2 rounded-2xl border border-amber-200 shrink-0">
                     <p className="text-xs md:text-sm font-bold text-amber-900">
                       {completedLevels.includes(1)
                         ? '🎉 Level 1 Complete! Ready for Level 2?'
@@ -1203,8 +1203,8 @@ export default function ColorToyAdventure() {
 
               {/* Mode 2: Listening Quiz */}
               {lvl1Mode === 'listen' && (
-                <div className="flex-1 flex flex-col justify-between text-center pt-1.5">
-                  <div>
+                <div className="flex-1 flex flex-col justify-between text-center pt-2 min-h-0">
+                  <div className="shrink-0">
                     <button
                       type="button"
                       onClick={() => speak(lvl1QuizTarget.name)}
@@ -1218,13 +1218,13 @@ export default function ColorToyAdventure() {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-4 gap-2.5 my-auto">
+                  <div className="grid grid-cols-4 gap-3.5 flex-1 min-h-0 mt-1.5">
                     {COLORS.map((c) => (
                       <button
                         key={c.id}
                         type="button"
                         onClick={() => handleLvl1ListenAnswer(c)}
-                        className={`${c.bg} h-20 md:h-22 rounded-2xl shadow-md hover:scale-[1.03] active:scale-95 transition border-4 border-white ring-2 ring-gray-200 flex items-center justify-center`}
+                        className={`${c.bg} h-full rounded-3xl shadow-md hover:scale-[1.03] active:scale-95 transition border-4 border-white ring-2 ring-gray-200 flex items-center justify-center`}
                         aria-label={c.name}
                       >
                         <span className="sr-only">{c.name}</span>
