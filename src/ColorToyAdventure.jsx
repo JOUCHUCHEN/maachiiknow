@@ -934,7 +934,7 @@ export default function ColorToyAdventure() {
   };
 
   return (
-    <div className="h-[calc(100vh-4.5rem)] overflow-hidden bg-gradient-to-b from-amber-50 via-rose-50 to-sky-50 pt-3 pb-2.5 px-2 sm:px-4 font-sans flex flex-col justify-center relative">
+    <div className="h-[calc(100vh-7.5rem)] overflow-hidden bg-gradient-to-b from-amber-50 via-rose-50 to-sky-50 pt-2 pb-2 px-2 sm:px-4 font-sans flex flex-col justify-center relative">
       {/* Correct Answer Color Word Popup Modal */}
       {correctPopup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-[2px] pointer-events-none">
@@ -1019,7 +1019,7 @@ export default function ColorToyAdventure() {
 
       <div className="max-w-7xl w-full mx-auto flex flex-col h-full max-h-full">
         {/* Header + Dual Star Counters */}
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2 shrink-0 px-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5 shrink-0 px-1">
           <h1 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight leading-none flex items-center gap-2">
             🎨 Color &amp; Toy Adventure
             <span className="hidden lg:inline-flex items-center gap-1.5 bg-white border-2 border-pink-200 text-pink-600 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider shadow-sm">
@@ -1041,7 +1041,7 @@ export default function ColorToyAdventure() {
         </div>
 
         {/* Level Tabs */}
-        <div className="grid grid-cols-4 gap-2.5 mb-2 shrink-0">
+        <div className="grid grid-cols-4 gap-2.5 mb-1.5 shrink-0">
           {[
             { num: 1, title: 'Level 1', sub: 'Colors & Typing', max: 21 },
             { num: 2, title: 'Level 2', sub: 'Grammar Practice', max: 14 },
@@ -1085,12 +1085,12 @@ export default function ColorToyAdventure() {
           })}
         </div>
 
-        {/* Main Card (Full-Width Kid-Friendly One-Screen Fit with Top Nav Clearance) */}
-        <div className="bg-white rounded-[2rem] px-5 py-3.5 md:px-10 md:py-4 shadow-xl border-4 border-pink-100 flex-1 flex flex-col justify-between overflow-hidden">
+        {/* Main Card (Full-Width Kid-Friendly One-Screen Fit with Top Nav & Footer Clearance) */}
+        <div className="bg-white rounded-[2rem] px-5 py-2.5 md:px-10 md:py-3 shadow-xl border-4 border-pink-100 flex-1 flex flex-col justify-between overflow-hidden">
           {/* ================= LEVEL 1 ================= */}
           {activeLevel === 1 && (
             <div className="w-full h-full flex flex-col justify-between">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-gray-100 shrink-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b-2 border-gray-100 shrink-0">
                 <div>
                   <h2 className="text-xl md:text-2xl font-black text-gray-900">Level 1: Meet the Colors</h2>
                   <p className="text-xs md:text-sm font-bold text-gray-500">
@@ -1150,8 +1150,8 @@ export default function ColorToyAdventure() {
 
               {/* Mode 1: Explore */}
               {lvl1Mode === 'explore' && (
-                <div className="flex-1 flex flex-col justify-between pt-2">
-                  <div className="grid grid-cols-4 gap-3 my-auto">
+                <div className="flex-1 flex flex-col justify-between pt-1.5">
+                  <div className="grid grid-cols-4 gap-2.5 my-auto">
                     {COLORS.map((c) => {
                       const visited = exploredColors.includes(c.id);
                       return (
@@ -1159,22 +1159,22 @@ export default function ColorToyAdventure() {
                           key={c.id}
                           type="button"
                           onClick={() => handleExploreColor(c)}
-                          className={`${c.bg} ${c.text} rounded-3xl py-3 px-3 flex flex-col items-center justify-center shadow-md hover:scale-[1.03] active:scale-95 transition-all relative border-4 border-white ring-2 ring-gray-100 h-24 md:h-28`}
+                          className={`${c.bg} ${c.text} rounded-2xl py-2 px-3 flex flex-col items-center justify-center shadow-md hover:scale-[1.03] active:scale-95 transition-all relative border-4 border-white ring-2 ring-gray-100 h-20 md:h-22`}
                         >
                           {visited && (
-                            <span className="absolute top-2 right-2 bg-white/90 text-emerald-600 rounded-full p-0.5">
-                              <CheckCircle2 size={16} />
+                            <span className="absolute top-1.5 right-1.5 bg-white/90 text-emerald-600 rounded-full p-0.5">
+                              <CheckCircle2 size={14} />
                             </span>
                           )}
-                          <Volume2 size={22} className="mb-1 opacity-90" />
-                          <span className="text-xl md:text-2xl font-black tracking-wide">{c.name}</span>
+                          <Volume2 size={20} className="mb-0.5 opacity-90" />
+                          <span className="text-lg md:text-xl font-black tracking-wide">{c.name}</span>
                         </button>
                       );
                     })}
                   </div>
 
-                  <div className="mt-2 flex flex-col sm:flex-row items-center justify-between gap-3 bg-amber-50 px-5 py-2 rounded-2xl border border-amber-200 shrink-0">
-                    <p className="text-sm md:text-base font-bold text-amber-900">
+                  <div className="mt-1.5 flex flex-col sm:flex-row items-center justify-between gap-2 bg-amber-50 px-5 py-2 rounded-2xl border border-amber-200 shrink-0">
+                    <p className="text-xs md:text-sm font-bold text-amber-900">
                       {completedLevels.includes(1)
                         ? '🎉 Level 1 Complete! Ready for Level 2?'
                         : 'Explore all 7 colors, then complete Listen, Spell & Keyboard Typing!'}
@@ -1183,17 +1183,17 @@ export default function ColorToyAdventure() {
                       <button
                         type="button"
                         onClick={startLvl1ListenQuiz}
-                        className="bg-pink-600 hover:bg-pink-700 text-white font-black text-sm md:text-base px-5 py-2 rounded-xl shadow transition flex items-center gap-1.5"
+                        className="bg-pink-600 hover:bg-pink-700 text-white font-black text-xs md:text-sm px-4 py-1.5 rounded-xl shadow transition flex items-center gap-1.5"
                       >
-                        Start Quiz <ArrowRight size={18} />
+                        Start Quiz <ArrowRight size={16} />
                       </button>
                       {completedLevels.includes(1) && (
                         <button
                           type="button"
                           onClick={() => setActiveLevel(2)}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm md:text-base px-5 py-2 rounded-xl shadow transition flex items-center gap-1.5"
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs md:text-sm px-4 py-1.5 rounded-xl shadow transition flex items-center gap-1.5"
                         >
-                          Next Level <ArrowRight size={18} />
+                          Next Level <ArrowRight size={16} />
                         </button>
                       )}
                     </div>
@@ -1203,28 +1203,28 @@ export default function ColorToyAdventure() {
 
               {/* Mode 2: Listening Quiz */}
               {lvl1Mode === 'listen' && (
-                <div className="flex-1 flex flex-col justify-between text-center pt-2">
+                <div className="flex-1 flex flex-col justify-between text-center pt-1.5">
                   <div>
                     <button
                       type="button"
                       onClick={() => speak(lvl1QuizTarget.name)}
-                      className="inline-flex items-center gap-3 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-lg md:text-xl px-8 py-2 rounded-2xl shadow-md mb-1 transition active:scale-95"
+                      className="inline-flex items-center gap-3 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-base md:text-lg px-7 py-1.5 rounded-2xl shadow-md mb-1 transition active:scale-95"
                     >
-                      <Volume2 size={24} /> Listen &amp; Tap the Color! ({lvl1QuizScore}/{COLORS.length})
+                      <Volume2 size={22} /> Listen &amp; Tap the Color! ({lvl1QuizScore}/{COLORS.length})
                     </button>
 
                     {lvl1Feedback === 'wrong' && (
-                      <p className="text-rose-600 font-black text-base">Oops! Listen again and pick the right color.</p>
+                      <p className="text-rose-600 font-black text-sm">Oops! Listen again and pick the right color.</p>
                     )}
                   </div>
 
-                  <div className="grid grid-cols-4 gap-3 my-auto">
+                  <div className="grid grid-cols-4 gap-2.5 my-auto">
                     {COLORS.map((c) => (
                       <button
                         key={c.id}
                         type="button"
                         onClick={() => handleLvl1ListenAnswer(c)}
-                        className={`${c.bg} h-24 md:h-28 rounded-3xl shadow-md hover:scale-[1.03] active:scale-95 transition border-4 border-white ring-2 ring-gray-200 flex items-center justify-center`}
+                        className={`${c.bg} h-20 md:h-22 rounded-2xl shadow-md hover:scale-[1.03] active:scale-95 transition border-4 border-white ring-2 ring-gray-200 flex items-center justify-center`}
                         aria-label={c.name}
                       >
                         <span className="sr-only">{c.name}</span>
