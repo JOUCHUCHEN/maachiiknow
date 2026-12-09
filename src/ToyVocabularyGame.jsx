@@ -2,11 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
 
 const AUDIO_FILES = {
-    ball: '178-ball.mp3',
-    doll: '178-doll.mp3',
-    robot: '178-robot.mp3',
-    kite: '178-kite.mp3',
-    'yo-yo': '178-yoyo.mp3',
+    ball: '1304-ball.mp3',
+    doll: '1304-doll.mp3',
+    robot: '1304-robot.mp3',
+    kite: '1304-kite.mp3',
+    'yo-yo': '1304-yoyo.mp3',
     car: '1304-car.mp3'
 };
 
@@ -235,6 +235,16 @@ export default function ToyVocabularyGame() {
         }
     };
 
+    const resolveAudioSrc = (fileName) => {
+        try {
+            const base = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.BASE_URL) || './';
+            const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+            return new URL(`${normalizedBase}${fileName}`, window.location.href).href;
+        } catch (e) {
+            return fileName;
+        }
+    };
+
     const speakWord = (text, rate = 0.48) => {
         if ('speechSynthesis' in window) {
             window.speechSynthesis.cancel();
@@ -247,10 +257,29 @@ export default function ToyVocabularyGame() {
         const audioFile = AUDIO_FILES[text];
         if (audioFile) {
             try {
-                const audio = new Audio(audioFile);
-                audio.playbackRate = rate < 0.4 ? 0.75 : 1.0;
+                const audioSrc = resolveAudioSrc(audioFile);
+                const audio = new Audio(audioSrc);
+                audio.preload = 'auto';
+                audio.preservesPitch = true;
+                audio.playbackRate = rate < 0.4 ? 0.78 : 1.0;
                 wordAudioRef.current = audio;
-                audio.play().catch(() => fallbackSpeech(text, rate));
+
+                audio.onerror = () => {
+                    console.warn(`[Audio] 無法載入音檔：${audioSrc}`);
+                    fallbackSpeech(text, rate);
+                };
+
+                const playPromise = audio.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch((err) => {
+                        // 如果是瀏覽器首次自動播放限制，不改用機器人語音覆蓋，等使用者點擊喇叭即可播放原音檔
+                        if (err && err.name === 'NotAllowedError') {
+                            return;
+                        }
+                        console.warn(`[Audio] 播放失敗 (${audioSrc}):`, err);
+                        fallbackSpeech(text, rate);
+                    });
+                }
             } catch (e) {
                 fallbackSpeech(text, rate);
             }

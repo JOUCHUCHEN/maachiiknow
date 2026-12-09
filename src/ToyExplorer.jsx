@@ -134,6 +134,21 @@ const TOYS = [
   },
 ];
 
+// 產生不重複的隨機題庫（共 2 距離 × 6 玩具 = 12 種組合，每回合隨機取 10 題不重複）
+const createShuffledRoundPool = () => {
+  const pool = [];
+  ['near', 'far'].forEach((distance) => {
+    TOYS.forEach((toy) => {
+      pool.push({ distance, toy });
+    });
+  });
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, 10);
+};
+
 export default function ToyExplorer() {
   const [mode, setMode] = useState('explore'); // 'explore' | 'quiz' | 'builder' | 'drag'
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -195,6 +210,9 @@ export default function ToyExplorer() {
   const timerRef = useRef(null);
   const nearZoneRef = useRef(null);
   const farZoneRef = useRef(null);
+  const quizPoolRef = useRef([]);
+  const builderPoolRef = useRef([]);
+  const dragPoolRef = useRef([]);
 
   useEffect(() => {
     return () => {
@@ -351,7 +369,7 @@ export default function ToyExplorer() {
   // =========================================================================
   // 模式二：Quiz 出題邏輯
   // =========================================================================
-  const generateQuizQuestion = (nextIdx) => {
+  const generateQuizQuestion = (nextIdx, pool = quizPoolRef.current) => {
     setQuizQuestionIndex(nextIdx);
     setQuizAnswered(false);
     setQuizWrongIndices([]);
@@ -361,8 +379,11 @@ export default function ToyExplorer() {
       style: 'bg-slate-50 text-slate-500 border-slate-200',
     });
 
-    const distance = Math.random() < 0.5 ? 'near' : 'far';
-    const toy = TOYS[Math.floor(Math.random() * TOYS.length)];
+    const item = pool[nextIdx - 1] || {
+      distance: Math.random() < 0.5 ? 'near' : 'far',
+      toy: TOYS[Math.floor(Math.random() * TOYS.length)],
+    };
+    const { distance, toy } = item;
     setQuizTarget({ distance, toy });
 
     const correctPronoun = distance === 'near' ? 'this' : 'that';
@@ -382,9 +403,11 @@ export default function ToyExplorer() {
   };
 
   const startQuizRound = () => {
+    const newPool = createShuffledRoundPool();
+    quizPoolRef.current = newPool;
     setQuizScore(0);
     setStreak(0);
-    generateQuizQuestion(1);
+    generateQuizQuestion(1, newPool);
   };
 
   const handleQuizChoice = (opt, idx) => {
@@ -436,7 +459,7 @@ export default function ToyExplorer() {
   // =========================================================================
   // 模式三：Builder 出題邏輯
   // =========================================================================
-  const generateBuilderQuestion = (nextIdx) => {
+  const generateBuilderQuestion = (nextIdx, pool = builderPoolRef.current) => {
     setBuilderQuestionIndex(nextIdx);
     setBuilderSolved(false);
     setBuilderSelectedQ([]);
@@ -446,8 +469,11 @@ export default function ToyExplorer() {
       style: 'text-slate-500',
     });
 
-    const distance = Math.random() < 0.5 ? 'near' : 'far';
-    const toy = TOYS[Math.floor(Math.random() * TOYS.length)];
+    const item = pool[nextIdx - 1] || {
+      distance: Math.random() < 0.5 ? 'near' : 'far',
+      toy: TOYS[Math.floor(Math.random() * TOYS.length)],
+    };
+    const { distance, toy } = item;
     setBuilderTarget({ distance, toy });
 
     const targetPronoun = distance === 'near' ? 'this' : 'that';
@@ -469,9 +495,11 @@ export default function ToyExplorer() {
   };
 
   const startBuilderRound = () => {
+    const newPool = createShuffledRoundPool();
+    builderPoolRef.current = newPool;
     setBuilderScore(0);
     setStreak(0);
-    generateBuilderQuestion(1);
+    generateBuilderQuestion(1, newPool);
   };
 
   const pickBuilderToken = (token) => {
@@ -567,7 +595,7 @@ export default function ToyExplorer() {
   // =========================================================================
   // 模式四：Drag & Drop 拖曳挑戰邏輯
   // =========================================================================
-  const generateDragQuestion = (nextIdx) => {
+  const generateDragQuestion = (nextIdx, pool = dragPoolRef.current) => {
     setDragQuestionIndex(nextIdx);
     setDragSolved(false);
     setSelectedDragToy(null);
@@ -578,8 +606,11 @@ export default function ToyExplorer() {
       style: 'bg-slate-50 text-slate-600 border-slate-200',
     });
 
-    const distance = Math.random() < 0.5 ? 'near' : 'far';
-    const toy = TOYS[Math.floor(Math.random() * TOYS.length)];
+    const item = pool[nextIdx - 1] || {
+      distance: Math.random() < 0.5 ? 'near' : 'far',
+      toy: TOYS[Math.floor(Math.random() * TOYS.length)],
+    };
+    const { distance, toy } = item;
     setDragTarget({ distance, toy });
 
     const pronoun = distance === 'near' ? 'this' : 'that';
@@ -589,9 +620,11 @@ export default function ToyExplorer() {
   };
 
   const startDragRound = () => {
+    const newPool = createShuffledRoundPool();
+    dragPoolRef.current = newPool;
     setDragScore(0);
     setStreak(0);
-    generateDragQuestion(1);
+    generateDragQuestion(1, newPool);
   };
 
   const evaluateDragDrop = (toyObj, zone) => {
@@ -865,7 +898,7 @@ export default function ToyExplorer() {
                 mode === 'explore' ? 'bg-sky-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              1. 探索 <span className="hidden lg:inline text-[11px] opacity-90">Explore</span>
+1. 探索 <span className="hidden lg:inline text-[11px] opacity-90">Explore</span>
             </button>
             <button
               onClick={() => handleSwitchMode('quiz')}
@@ -873,7 +906,7 @@ export default function ToyExplorer() {
                 mode === 'quiz' ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              2. 配對 <span className="hidden lg:inline text-[11px] opacity-90">Quiz</span>
+2. 配對 <span className="hidden lg:inline text-[11px] opacity-90">Quiz</span>
             </button>
             <button
               onClick={() => handleSwitchMode('builder')}
@@ -881,7 +914,7 @@ export default function ToyExplorer() {
                 mode === 'builder' ? 'bg-purple-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              3. 組句 <span className="hidden lg:inline text-[11px] opacity-90">Builder</span>
+3. 組句 <span className="hidden lg:inline text-[11px] opacity-90">Builder</span>
             </button>
             <button
               onClick={() => handleSwitchMode('drag')}
@@ -889,7 +922,7 @@ export default function ToyExplorer() {
                 mode === 'drag' ? 'bg-teal-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              4. 拖曳 <span className="hidden lg:inline text-[11px] opacity-90">Drag</span>
+4. 拖曳 <span className="hidden lg:inline text-[11px] opacity-90">Drag</span>
             </button>
           </nav>
 
