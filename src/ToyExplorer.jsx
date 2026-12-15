@@ -327,8 +327,8 @@ export default function ToyExplorer() {
   };
 
   const speakCurrentSentence = () => {
+    if (mode === 'explore') return;
     let target = null;
-    if (mode === 'explore') target = { distance: exploreDistance, toy: exploreToy };
     if (mode === 'quiz') target = quizTarget;
     if (mode === 'builder') target = builderTarget;
     if (mode === 'drag') target = dragTarget;
@@ -336,7 +336,6 @@ export default function ToyExplorer() {
 
     const qWord = target.distance === 'near' ? "What's this?" : "What's that?";
     if (
-      mode === 'explore' ||
       mode === 'drag' ||
       (mode === 'quiz' && quizAnswered) ||
       (mode === 'builder' && builderSolved)
@@ -351,17 +350,16 @@ export default function ToyExplorer() {
     playTone('click');
     const nextRate = speechRate < 0.9 ? 1.0 : 0.8;
     setSpeechRate(nextRate);
+    if (mode === 'explore') return;
     const target =
-      mode === 'explore'
-        ? { distance: exploreDistance, toy: exploreToy }
-        : mode === 'quiz'
+      mode === 'quiz'
         ? quizTarget
         : mode === 'builder'
         ? builderTarget
         : dragTarget;
     const qWord = target.distance === 'near' ? "What's this?" : "What's that?";
     speakEnglish(
-      mode === 'explore' || mode === 'drag' ? `${qWord} It's ${target.toy.article} ${target.toy.word}.` : qWord,
+      mode === 'drag' ? `${qWord} It's ${target.toy.article} ${target.toy.word}.` : qWord,
       nextRate
     );
   };
@@ -760,8 +758,7 @@ export default function ToyExplorer() {
     playTone('click');
     setMode(newMode);
     if (newMode === 'explore') {
-      const qWord = exploreDistance === 'near' ? "What's this?" : "What's that?";
-      speakEnglish(`${qWord} It's ${exploreToy.article} ${exploreToy.word}.`);
+      return;
     } else if (newMode === 'quiz') {
       startQuizRound();
     } else if (newMode === 'builder') {
@@ -1041,7 +1038,6 @@ export default function ToyExplorer() {
                 if (mode === 'explore') {
                   playTone('click');
                   setExploreDistance('far');
-                  speakEnglish(`What's that? It's ${exploreToy.article} ${exploreToy.word}.`);
                 } else if (mode === 'drag' && !dragSolved && selectedDragToy) {
                   evaluateDragDrop(selectedDragToy, 'far');
                 } else {
@@ -1093,7 +1089,6 @@ export default function ToyExplorer() {
                 if (mode === 'explore') {
                   playTone('click');
                   setExploreDistance('near');
-                  speakEnglish(`What's this? It's ${exploreToy.article} ${exploreToy.word}.`);
                 } else if (mode === 'drag' && !dragSolved && selectedDragToy) {
                   evaluateDragDrop(selectedDragToy, 'near');
                 } else {
@@ -1220,7 +1215,6 @@ export default function ToyExplorer() {
                     onClick={() => {
                       playTone('click');
                       setExploreDistance('near');
-                      speakEnglish(`What's this? It's ${exploreToy.article} ${exploreToy.word}.`);
                     }}
                     className={`btn-3d py-2 px-3 rounded-xl font-bold text-xs sm:text-sm md:text-base flex items-center justify-center gap-1.5 border-2 ${
                       exploreDistance === 'near'
@@ -1234,7 +1228,6 @@ export default function ToyExplorer() {
                     onClick={() => {
                       playTone('click');
                       setExploreDistance('far');
-                      speakEnglish(`What's that? It's ${exploreToy.article} ${exploreToy.word}.`);
                     }}
                     className={`btn-3d py-2 px-3 rounded-xl font-bold text-xs sm:text-sm md:text-base flex items-center justify-center gap-1.5 border-2 ${
                       exploreDistance === 'far'
@@ -1259,8 +1252,6 @@ export default function ToyExplorer() {
                           onClick={() => {
                             playTone('click');
                             setExploreToy(toy);
-                            const pronoun = exploreDistance === 'near' ? 'this' : 'that';
-                            speakEnglish(`What's ${pronoun}? It's ${toy.article} ${toy.word}.`);
                           }}
                           className={`btn-3d h-full min-h-0 rounded-xl sm:rounded-2xl p-1.5 sm:p-2 border-2 flex flex-col items-center justify-center transition-all ${
                             isSelected
