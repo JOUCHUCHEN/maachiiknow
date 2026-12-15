@@ -119,7 +119,7 @@ const KEYBOARD_ROWS = [
 ];
 
 export default function ToyVocabularyGame() {
-    const [mode, setMode] = useState('listening'); // 'listening' | 'spelling' | 'typing'
+    const [mode, setMode] = useState('listening'); // 'listening' | 'spelling' | 'typing' | 'speaking'
     const [queue, setQueue] = useState([]);
     const [currentIndex, setCurrentIndex] = useState(0);
     const [score, setScore] = useState(0);
@@ -147,6 +147,12 @@ export default function ToyVocabularyGame() {
     const [typedLetters, setTypedLetters] = useState(''); // stores letters only (excluding hyphens)
     const [showVirtualKeyboard, setShowVirtualKeyboard] = useState(false);
     const typingInputRef = useRef(null);
+
+    // Speaking mode states
+    const [isRecording, setIsRecording] = useState(false);
+    const [spokenText, setSpokenText] = useState('');
+    const [speechSupported, setSpeechSupported] = useState(true);
+    const recognitionRef = useRef(null);
 
     const audioCtxRef = useRef(null);
     const wordAudioRef = useRef(null);
@@ -272,7 +278,6 @@ export default function ToyVocabularyGame() {
                 const playPromise = audio.play();
                 if (playPromise && typeof playPromise.catch === 'function') {
                     playPromise.catch((err) => {
-                        // 如果是瀏覽器首次自動播放限制，不改用機器人語音覆蓋，等使用者點擊喇叭即可播放原音檔
                         if (err && err.name === 'NotAllowedError') {
                             return;
                         }
@@ -289,10 +294,23 @@ export default function ToyVocabularyGame() {
         fallbackSpeech(text, rate);
     };
 
+    const stopRecording = () => {
+        if (recognitionRef.current) {
+            try {
+                recognitionRef.current.abort();
+            } catch (e) {
+                // ignore
+            }
+            recognitionRef.current = null;
+        }
+        setIsRecording(false);
+    };
+
     const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
 
     // Initialize round
     const startRound = (targetMode = mode) => {
+        stopRecording();
         const shuffled = shuffle(VOCAB_WORDS);
         setQueue(shuffled);
         setCurrentIndex(0);
@@ -304,15 +322,18 @@ export default function ToyVocabularyGame() {
     };
 
     const setupQuestion = (qList, idx, currentMode) => {
+        stopRecording();
         const target = qList[idx];
         setHadMistake(false);
         setIsLocked(false);
         setTypedLetters('');
+        setSpokenText('');
 
         const modePrompts = {
             listening: '🎧 點擊喇叭聽發音，選出正確的玩具卡片！',
             spelling: '🔤 看圖聽發音，依序點擊字母拼出單字！',
-            typing: '⌨️ 看圖聽發音，用鍵盤拼打出正確的英文單字！'
+            typing: '⌨️ 看圖聽發音，用鍵盤拼打出正確的英文單字！',
+            speaking: '🎤 點擊麥克風，大聲念出圖片上的玩具單字！'
         };
 
         setFeedback({
@@ -348,7 +369,12 @@ export default function ToyVocabularyGame() {
     };
 
     useEffect(() => {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            setSpeechSupported(false);
+        }
         startRound('listening');
+        return () => stopRecording();
     }, []);
 
     const handleSwitchMode = (newMode) => {
@@ -358,6 +384,7 @@ export default function ToyVocabularyGame() {
 
     // Shared success handler
     const handleQuestionSuccess = (target, customMsg) => {
+        stopRecording();
         setIsLocked(true);
         playTone('correct');
         speakWord(target.word, 0.5);
@@ -509,7 +536,6 @@ export default function ToyVocabularyGame() {
         const target = queue[currentIndex];
         const expectedClean = cleanExpectedLetters(target.word);
 
-        // Find the first index where typedLetters differs or is empty
         let matchLen = 0;
         while (matchLen < typedLetters.length && typedLetters[matchLen] === expectedClean[matchLen]) {
             matchLen++;
@@ -520,6 +546,143 @@ export default function ToyVocabularyGame() {
             const nextStr = expectedClean.slice(0, matchLen + 1);
             updateTypedInput(nextStr);
             typingInputRef.current?.focus();
+        }
+    };
+
+    // Mode 4: Speaking (Voice Recognition) handlers
+    const normalizeSpoken = (str) => str.toLowerCase().replace(/[^a-z]/g, '');
+
+    const isSpokenMatch = (transcript, targetWord) => {
+        const cleanedTarget = normalizeSpoken(targetWord);
+        const cleanedTranscript = normalizeSpoken(transcript);
+        if (!cleanedTranscript) return false;
+        if (cleanedTranscript.includes(cleanedTarget)) return true;
+
+        // Child-friendly common speech-to-text homophones / near-matches
+        const acceptableVariants = {
+            ball: ['ball', 'bowl', 'bau', 'bawl'],
+            doll: ['doll', 'dull', 'dal', 'dole'],
+            car: ['car', 'card', 'cars', 'ka'],
+            kite: ['kite', 'kites', 'kind', 'tight', 'kate'],
+            robot: ['robot', 'robots', 'rowboat'],
+            'yo-yo': ['yoyo', 'yo', 'yoyos', 'youyou']
+        };
+        const variants = acceptableVariants[targetWord] || [cleanedTarget];
+        return variants.some((v) => cleanedTranscript.includes(v));
+    };
+
+    const startSpeakingCheck = () => {
+        if (isLocked || queue.length === 0) return;
+
+        if (isRecording) {
+            stopRecording();
+            return;
+        }
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            setSpeechSupported(false);
+            setFeedback({
+                text: '⚠️ 目前的瀏覽器不支援語音辨識，建議使用 Chrome 或 Edge 瀏覽器喔！',
+                type: 'bg-amber-100 text-amber-800 border-amber-300'
+            });
+            return;
+        }
+
+        // Stop any playing audio before listening
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        if (wordAudioRef.current) {
+            wordAudioRef.current.pause();
+            wordAudioRef.current.currentTime = 0;
+        }
+
+        const target = queue[currentIndex];
+        let gotFinalResult = false;
+
+        try {
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'en-US';
+            recognition.interimResults = true;
+            recognition.maxAlternatives = 5;
+            recognitionRef.current = recognition;
+
+            recognition.onstart = () => {
+                setIsRecording(true);
+                setSpokenText('');
+                playTone('pop');
+                setFeedback({
+                    text: `🎙️ 正在聆聽中... 請大聲念出 <strong>${target.word}</strong>！`,
+                    type: 'bg-rose-50 text-rose-700 border-rose-200'
+                });
+            };
+
+            recognition.onresult = (event) => {
+                let combinedTranscript = '';
+                let matched = false;
+
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const res = event.results[i];
+                    for (let alt = 0; alt < res.length; alt++) {
+                        const text = res[alt].transcript || '';
+                        if (alt === 0) combinedTranscript = text.trim();
+                        if (isSpokenMatch(text, target.word)) {
+                            matched = true;
+                            combinedTranscript = target.word;
+                            break;
+                        }
+                    }
+                    if (matched) break;
+                }
+
+                if (combinedTranscript) {
+                    setSpokenText(combinedTranscript);
+                }
+
+                if (matched && !gotFinalResult) {
+                    gotFinalResult = true;
+                    handleQuestionSuccess(target, '🎤 發音超標準！唸出了');
+                    return;
+                }
+
+                const lastResult = event.results[event.results.length - 1];
+                if (lastResult && lastResult.isFinal && !gotFinalResult) {
+                    gotFinalResult = true;
+                    setIsRecording(false);
+                    playTone('wrong');
+                    setHadMistake(true);
+                    setStreak(0);
+                    setFeedback({
+                        text: `🤔 聽到的是「<strong>${combinedTranscript || '...'}</strong>」，再按麥克風念一次 <strong>${target.word}</strong> 喔！`,
+                        type: 'bg-rose-100 text-rose-800 border-rose-300'
+                    });
+                }
+            };
+
+            recognition.onerror = (event) => {
+                setIsRecording(false);
+                if (event.error === 'aborted') return;
+                if (event.error === 'not-allowed') {
+                    setFeedback({
+                        text: '🚫 請允許網頁使用「麥克風權限」，才能開始念單字闖關喔！',
+                        type: 'bg-rose-100 text-rose-800 border-rose-300'
+                    });
+                } else {
+                    setFeedback({
+                        text: '🎤 沒有聽清楚聲音，請靠近麥克風再按一次大聲念出來！',
+                        type: 'bg-amber-100 text-amber-800 border-amber-300'
+                    });
+                }
+            };
+
+            recognition.onend = () => {
+                setIsRecording(false);
+                recognitionRef.current = null;
+            };
+
+            recognition.start();
+        } catch (e) {
+            setIsRecording(false);
+            console.warn(e);
         }
     };
 
@@ -588,7 +751,7 @@ export default function ToyVocabularyGame() {
                     </div>
                 </div>
 
-                {/* Mode Switcher Tabs (3 Modes) */}
+                {/* Mode Switcher Tabs (4 Modes) */}
                 <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
                     <button
                         onClick={() => handleSwitchMode('listening')}
@@ -613,6 +776,14 @@ export default function ToyVocabularyGame() {
                         }`}
                     >
                         ⌨️ 拼打
+                    </button>
+                    <button
+                        onClick={() => handleSwitchMode('speaking')}
+                        className={`px-2.5 py-1.5 rounded-lg font-black text-xs transition ${
+                            mode === 'speaking' ? 'bg-rose-500 text-white shadow' : 'text-slate-600 hover:bg-slate-200'
+                        }`}
+                    >
+                        🎤 口說
                     </button>
                 </div>
 
@@ -925,6 +1096,72 @@ export default function ToyVocabularyGame() {
                         )}
                     </div>
                 )}
+
+                {/* Mode 4: Speaking (Pronunciation Challenge) View */}
+                {mode === 'speaking' && (
+                    <div className="flex flex-col items-center gap-4">
+                        <div className="flex flex-col sm:flex-row items-center gap-5 bg-rose-50 px-6 py-4 rounded-3xl border-2 border-rose-100 w-full max-w-md justify-center">
+                            <div
+                                className="w-24 h-24 bg-white rounded-2xl shadow-sm border-2 border-rose-200 flex items-center justify-center p-2"
+                                dangerouslySetInnerHTML={{ __html: currentWord.svg }}
+                            />
+                            <div className="flex flex-col items-center sm:items-start gap-1.5">
+                                <div className="text-3xl font-black text-slate-800 tracking-wide">{currentWord.word}</div>
+                                <div className="text-sm font-bold text-slate-500">
+                                    {currentWord.emoji} {currentWord.zh}
+                                </div>
+                                <div className="flex gap-2 mt-1">
+                                    <button
+                                        onClick={() => speakWord(currentWord.word, 0.5)}
+                                        className="bg-sky-500 hover:bg-sky-600 text-white px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1 shadow"
+                                    >
+                                        🔊 示範發音
+                                    </button>
+                                    <button
+                                        onClick={() => speakWord(currentWord.word, 0.32)}
+                                        className="bg-amber-400 hover:bg-amber-500 text-amber-950 px-2.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1 shadow"
+                                    >
+                                        🐢 慢速
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Microphone Action Button */}
+                        <div className="flex flex-col items-center gap-2">
+                            <button
+                                onClick={startSpeakingCheck}
+                                disabled={isLocked || !speechSupported}
+                                className={`px-7 py-4 rounded-3xl font-black text-base sm:text-lg text-white border-b-4 shadow-lg flex items-center gap-2.5 transition active:translate-y-1 ${
+                                    isRecording
+                                        ? 'bg-amber-500 border-amber-700 animate-pulse'
+                                        : 'bg-rose-500 hover:bg-rose-600 border-rose-700'
+                                } ${!speechSupported ? 'opacity-50 cursor-not-allowed' : ''}`}
+                            >
+                                <span className="text-2xl">{isRecording ? '🛑' : '🎤'}</span>
+                                {isRecording ? '正在聽你說... (點擊停止)' : '按一下開始念單字'}
+                            </button>
+
+                            {spokenText && (
+                                <div className="text-xs font-bold text-slate-600 bg-slate-100 border border-slate-200 px-3.5 py-1 rounded-full">
+                                    🗣️ 辨識結果：<span className="font-black text-rose-600">{spokenText}</span>
+                                </div>
+                            )}
+
+                            <button
+                                onClick={() => {
+                                    stopRecording();
+                                    setStreak(0);
+                                    proceedNext();
+                                }}
+                                disabled={isLocked}
+                                className="mt-1 text-xs font-bold text-slate-400 hover:text-slate-600 underline"
+                            >
+                                ⏭️ 暫時跳過這題
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
 
             {/* Summary Modal */}
@@ -956,7 +1193,13 @@ export default function ToyVocabularyGame() {
                             <button
                                 onClick={() => {
                                     const nextMode =
-                                        mode === 'listening' ? 'spelling' : mode === 'spelling' ? 'typing' : 'listening';
+                                        mode === 'listening'
+                                            ? 'spelling'
+                                            : mode === 'spelling'
+                                            ? 'typing'
+                                            : mode === 'typing'
+                                            ? 'speaking'
+                                            : 'listening';
                                     handleSwitchMode(nextMode);
                                 }}
                                 className="flex-1 bg-indigo-500 hover:bg-indigo-600 text-white py-3 rounded-2xl font-black text-sm shadow transition"
