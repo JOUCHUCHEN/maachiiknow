@@ -207,6 +207,7 @@ export default function ToyExplorer() {
   const [roundModal, setRoundModal] = useState({ open: false, score: 0 });
 
   const audioCtxRef = useRef(null);
+  const voiceAudioRef = useRef(null);
   const timerRef = useRef(null);
   const nearZoneRef = useRef(null);
   const farZoneRef = useRef(null);
@@ -217,6 +218,10 @@ export default function ToyExplorer() {
   useEffect(() => {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
+      if (voiceAudioRef.current) {
+        voiceAudioRef.current.pause();
+        voiceAudioRef.current = null;
+      }
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     };
   }, []);
@@ -288,8 +293,8 @@ export default function ToyExplorer() {
     } catch (e) {}
   };
 
-  const speakEnglish = (text, customRate = speechRate) => {
-    if (!soundEnabled || !('speechSynthesis' in window)) return;
+  const speakUtteranceOnly = (text, customRate = speechRate) => {
+    if (!soundEnabled || !text || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
@@ -308,6 +313,45 @@ export default function ToyExplorer() {
 
       window.speechSynthesis.speak(utterance);
     } catch (e) {}
+  };
+
+  const speakEnglish = (text, customRate = speechRate) => {
+    if (!soundEnabled) return;
+    if (voiceAudioRef.current) {
+      voiceAudioRef.current.pause();
+      voiceAudioRef.current = null;
+    }
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+
+    const mp3Match = text.match(/What's (this|that)\?/i);
+    if (mp3Match) {
+      const pronoun = mp3Match[1].toLowerCase();
+      const mp3File = pronoun === 'this' ? "178-what's this.mp3" : "178-what's that.mp3";
+      const remainingText = text.replace(/What's (this|that)\?/i, '').trim();
+
+      try {
+        const audio = new Audio(mp3File);
+        audio.playbackRate = customRate;
+        voiceAudioRef.current = audio;
+
+        if (remainingText) {
+          audio.onended = () => {
+            if (voiceAudioRef.current === audio) {
+              speakUtteranceOnly(remainingText, customRate);
+            }
+          };
+        }
+
+        audio.play().catch(() => {
+          speakUtteranceOnly(text, customRate);
+        });
+        return;
+      } catch (e) {}
+    }
+
+    speakUtteranceOnly(text, customRate);
   };
 
   const spawnConfetti = () => {
