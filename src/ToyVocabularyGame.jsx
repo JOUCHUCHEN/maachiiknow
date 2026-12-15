@@ -549,26 +549,38 @@ export default function ToyVocabularyGame() {
         }
     };
 
-    // Mode 4: Speaking (Voice Recognition) handlers
-    const normalizeSpoken = (str) => str.toLowerCase().replace(/[^a-z]/g, '');
+    // Mode 4: Speaking (Strict Word-Level Voice Recognition) handlers
+    const normalizeSpoken = (str) =>
+        str
+            .toLowerCase()
+            .replace(/[-']/g, '')
+            .replace(/[^a-z\s]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
 
     const isSpokenMatch = (transcript, targetWord) => {
-        const cleanedTarget = normalizeSpoken(targetWord);
         const cleanedTranscript = normalizeSpoken(transcript);
         if (!cleanedTranscript) return false;
-        if (cleanedTranscript.includes(cleanedTarget)) return true;
 
-        // Child-friendly common speech-to-text homophones / near-matches
-        const acceptableVariants = {
-            ball: ['ball', 'bowl', 'bau', 'bawl'],
-            doll: ['doll', 'dull', 'dal', 'dole'],
-            car: ['car', 'card', 'cars', 'ka'],
-            kite: ['kite', 'kites', 'kind', 'tight', 'kate'],
-            robot: ['robot', 'robots', 'rowboat'],
-            'yo-yo': ['yoyo', 'yo', 'yoyos', 'youyou']
+        // 嚴格完整單字比對（不再使用 includes 部分比對，避免 card 誤判成 car、kind 誤判成 kite）
+        const exactForms = {
+            ball: ['ball'],
+            doll: ['doll'],
+            car: ['car'],
+            kite: ['kite'],
+            robot: ['robot'],
+            'yo-yo': ['yoyo', 'yo yo']
         };
-        const variants = acceptableVariants[targetWord] || [cleanedTarget];
-        return variants.some((v) => cleanedTranscript.includes(v));
+
+        const allowedForms = exactForms[targetWord] || [normalizeSpoken(targetWord)];
+        const spokenWords = cleanedTranscript.split(' ');
+
+        return allowedForms.some((form) => {
+            if (form.includes(' ')) {
+                return cleanedTranscript === form;
+            }
+            return spokenWords.length === 1 && spokenWords[0] === form;
+        });
     };
 
     const startSpeakingCheck = () => {
@@ -603,7 +615,7 @@ export default function ToyVocabularyGame() {
             const recognition = new SpeechRecognition();
             recognition.lang = 'en-US';
             recognition.interimResults = true;
-            recognition.maxAlternatives = 5;
+            recognition.maxAlternatives = 3;
             recognitionRef.current = recognition;
 
             recognition.onstart = () => {
@@ -624,8 +636,9 @@ export default function ToyVocabularyGame() {
                     const res = event.results[i];
                     for (let alt = 0; alt < res.length; alt++) {
                         const text = res[alt].transcript || '';
+                        const confidence = typeof res[alt].confidence === 'number' ? res[alt].confidence : 1;
                         if (alt === 0) combinedTranscript = text.trim();
-                        if (isSpokenMatch(text, target.word)) {
+                        if (confidence >= 0.6 && isSpokenMatch(text, target.word)) {
                             matched = true;
                             combinedTranscript = target.word;
                             break;
@@ -652,7 +665,7 @@ export default function ToyVocabularyGame() {
                     setHadMistake(true);
                     setStreak(0);
                     setFeedback({
-                        text: `🤔 聽到的是「<strong>${combinedTranscript || '...'}</strong>」，再按麥克風念一次 <strong>${target.word}</strong> 喔！`,
+                        text: `🤔 聽到的是「<strong>${combinedTranscript || '...'}</strong>」，尾音要唸清楚喔！再按麥克風念一次 <strong>${target.word}</strong>！`,
                         type: 'bg-rose-100 text-rose-800 border-rose-300'
                     });
                 }
