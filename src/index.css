@@ -1,3 +1,11 @@
+@font-face {
+  font-family: 'Quicksand';
+  src: url('/fonts/quicksand.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 @import "tailwindcss";
 
 /* 這裡取代了原本的 tailwind.config.js */
