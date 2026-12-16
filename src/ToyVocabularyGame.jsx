@@ -638,7 +638,9 @@ export default function ToyVocabularyGame() {
                         const text = res[alt].transcript || '';
                         const confidence = typeof res[alt].confidence === 'number' ? res[alt].confidence : 1;
                         if (alt === 0) combinedTranscript = text.trim();
-                        if (confidence >= 0.6 && isSpokenMatch(text, target.word)) {
+                        // 部分瀏覽器(如 Edge)在最終結果回傳 confidence = 0 代表未提供分數，需一併允許
+                        const hasAcceptableConfidence = confidence === 0 || confidence >= 0.45;
+                        if (hasAcceptableConfidence && isSpokenMatch(text, target.word)) {
                             matched = true;
                             combinedTranscript = target.word;
                             break;
