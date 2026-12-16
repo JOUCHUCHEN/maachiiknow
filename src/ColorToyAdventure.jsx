@@ -2,13 +2,13 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Volume2, CheckCircle2, Sparkles, ArrowRight, RotateCcw, Trophy, Palette, Delete, Star, Keyboard, BookOpen, X } from 'lucide-react';
 
 const COLORS = [
-  { id: 'yellow', name: 'yellow', hex: '#FACC15', bg: 'bg-yellow-400', border: 'border-yellow-500', text: 'text-yellow-950', lightBg: 'bg-yellow-50' },
-  { id: 'pink', name: 'pink', hex: '#F472B6', bg: 'bg-pink-400', border: 'border-pink-500', text: 'text-white', lightBg: 'bg-pink-50' },
-  { id: 'red', name: 'red', hex: '#EF4444', bg: 'bg-red-500', border: 'border-red-600', text: 'text-white', lightBg: 'bg-red-50' },
-  { id: 'green', name: 'green', hex: '#22C55E', bg: 'bg-green-500', border: 'border-green-600', text: 'text-white', lightBg: 'bg-green-50' },
-  { id: 'blue', name: 'blue', hex: '#3B82F6', bg: 'bg-blue-500', border: 'border-blue-600', text: 'text-white', lightBg: 'bg-blue-50' },
-  { id: 'purple', name: 'purple', hex: '#A855F7', bg: 'bg-purple-500', border: 'border-purple-600', text: 'text-white', lightBg: 'bg-purple-50' },
-  { id: 'orange', name: 'orange', hex: '#F97316', bg: 'bg-orange-500', border: 'border-orange-600', text: 'text-white', lightBg: 'bg-orange-50' },
+  { id: 'yellow', name: 'yellow', audioFile: '/1304-yellow.mp3', hex: '#FACC15', bg: 'bg-yellow-400', border: 'border-yellow-500', text: 'text-yellow-950', lightBg: 'bg-yellow-50' },
+  { id: 'pink', name: 'pink', audioFile: '/1304-pink.mp3', hex: '#F472B6', bg: 'bg-pink-400', border: 'border-pink-500', text: 'text-white', lightBg: 'bg-pink-50' },
+  { id: 'red', name: 'red', audioFile: '/1304-red.mp3', hex: '#EF4444', bg: 'bg-red-500', border: 'border-red-600', text: 'text-white', lightBg: 'bg-red-50' },
+  { id: 'green', name: 'green', audioFile: '/1304-green.mp3', hex: '#22C55E', bg: 'bg-green-500', border: 'border-green-600', text: 'text-white', lightBg: 'bg-green-50' },
+  { id: 'blue', name: 'blue', audioFile: '/1304-blue.mp3', hex: '#3B82F6', bg: 'bg-blue-500', border: 'border-blue-600', text: 'text-white', lightBg: 'bg-blue-50' },
+  { id: 'purple', name: 'purple', audioFile: '/1304-purple.mp3', hex: '#A855F7', bg: 'bg-purple-500', border: 'border-purple-600', text: 'text-white', lightBg: 'bg-purple-50' },
+  { id: 'orange', name: 'orange', audioFile: '/178-orange.mp3', hex: '#F97316', bg: 'bg-orange-500', border: 'border-orange-600', text: 'text-white', lightBg: 'bg-orange-50' },
 ];
 
 const MIX_RECIPES = [
@@ -154,6 +154,7 @@ export default function ColorToyAdventure() {
 
   const audioCtxRef = useRef(null);
   const correctAudioRef = useRef(null);
+  const colorAudioRef = useRef(null);
   const typingInputRef = useRef(null);
 
   // Level 1 states: Explore + Listening (7 colors) + Tile Spelling (7 colors) + Keyboard Dictation (7 colors)
@@ -324,8 +325,8 @@ export default function ColorToyAdventure() {
     [playFallbackSuccess]
   );
 
-  // Female English voice slowed down by 10% (0.82)
-  const speak = useCallback((text) => {
+  // Female English voice slowed down by 10% (0.82) for full sentences
+  const speakSentence = useCallback((text) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
@@ -346,6 +347,41 @@ export default function ColorToyAdventure() {
 
     window.speechSynthesis.speak(utterance);
   }, []);
+
+  // Speak helper: plays MP3 when text matches a color name, otherwise uses TTS
+  const speak = useCallback(
+    (text) => {
+      const normalized = String(text || '').trim().toLowerCase();
+      const matchedColor = COLORS.find((c) => c.id === normalized || c.name.toLowerCase() === normalized);
+
+      if (matchedColor && matchedColor.audioFile) {
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+        try {
+          if (colorAudioRef.current) {
+            colorAudioRef.current.pause();
+            colorAudioRef.current.currentTime = 0;
+          }
+          const audio = new Audio(matchedColor.audioFile);
+          colorAudioRef.current = audio;
+          const playPromise = audio.play();
+          if (playPromise !== undefined) {
+            playPromise.catch(() => {
+              speakSentence(text);
+            });
+          }
+          return;
+        } catch {
+          speakSentence(text);
+          return;
+        }
+      }
+
+      speakSentence(text);
+    },
+    [speakSentence]
+  );
 
   const openMagicDictionary = () => {
     playSound('pop');
@@ -491,7 +527,7 @@ export default function ColorToyAdventure() {
       setLvl1TypeTarget(colorObj);
       setLvl1TypedText('');
       setLvl1TypeFeedback(null);
-      setTimeout(() => speak(`Type the color word: ${colorObj.name}`), 200);
+      setTimeout(() => speak(colorObj.name), 200);
     },
     [speak]
   );
@@ -525,7 +561,7 @@ export default function ColorToyAdventure() {
       }, 900);
     } else {
       playSound('error');
-      speak(`Try again. Find ${lvl1QuizTarget.name}.`);
+      speak(lvl1QuizTarget.name);
       setLvl1Feedback('wrong');
     }
   };
@@ -557,7 +593,7 @@ export default function ColorToyAdventure() {
         }, 950);
       } else {
         playSound('error');
-        speak(`Oops! Try ${lvl1SpellTarget.name} again.`);
+        speak(lvl1SpellTarget.name);
         setLvl1SpellFeedback('wrong');
         setTimeout(() => {
           setLvl1SpellInput([]);
@@ -610,7 +646,7 @@ export default function ColorToyAdventure() {
         }, 950);
       } else {
         playSound('error');
-        speak(`Not quite. Listen and type ${lvl1TypeTarget.name}.`);
+        speak(lvl1TypeTarget.name);
         setLvl1TypeFeedback('wrong');
       }
     },
@@ -934,7 +970,10 @@ export default function ColorToyAdventure() {
   };
 
   return (
-    <div className="h-[calc(100vh-7.5rem)] overflow-hidden bg-gradient-to-b from-amber-50 via-rose-50 to-sky-50 pt-2 pb-2 px-2 sm:px-4 font-sans flex flex-col justify-center relative">
+    <div
+      style={{ fontFamily: "'Quicksand', 'Noto Sans TC', 'Noto Sans SC', sans-serif" }}
+      className="h-[calc(100vh-7.5rem)] overflow-hidden bg-gradient-to-b from-amber-50 via-rose-50 to-sky-50 pt-2 pb-2 px-2 sm:px-4 flex flex-col justify-center relative"
+    >
       {/* Correct Answer Color Word Popup Modal */}
       {correctPopup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-[2px] pointer-events-none">

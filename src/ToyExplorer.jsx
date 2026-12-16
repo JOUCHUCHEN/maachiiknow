@@ -693,7 +693,7 @@ export default function ToyExplorer() {
         text: `🎉 太棒了！What's ${pronoun}? 放在${placeZh}完全正確！(+1 ⭐)`,
         style: 'bg-emerald-100 text-emerald-800 border-emerald-300 animate-bounce-in',
       });
-      speakEnglish(`Great job! What's ${pronoun}? It's ${toyObj.article} ${toyObj.word}.`);
+      speakEnglish('Great job!');
 
       timerRef.current = setTimeout(() => {
         if (dragQuestionIndex >= 10) {
