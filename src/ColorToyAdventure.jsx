@@ -970,10 +970,7 @@ export default function ColorToyAdventure() {
   };
 
   return (
-    <div
-      style={{ fontFamily: "'Quicksand', 'Noto Sans TC', 'Noto Sans SC', sans-serif" }}
-      className="h-[calc(100vh-7.5rem)] overflow-hidden bg-gradient-to-b from-amber-50 via-rose-50 to-sky-50 pt-2 pb-2 px-2 sm:px-4 flex flex-col justify-center relative"
-    >
+    <div className="h-[calc(100vh-7.5rem)] overflow-hidden bg-gradient-to-b from-amber-50 via-rose-50 to-sky-50 pt-2 pb-2 px-2 sm:px-4 font-sans flex flex-col justify-center relative">
       {/* Correct Answer Color Word Popup Modal */}
       {correctPopup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-[2px] pointer-events-none">
