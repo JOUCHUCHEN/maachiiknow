@@ -1,21 +1,12 @@
 @import "tailwindcss";
 
-@font-face {
-  font-family: 'Quicksand';
-  src: url('/fonts/Quicksand.ttf') format('truetype');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-
 /* 這裡取代了原本的 tailwind.config.js */
 @theme {
   --breakpoint-3xl: 1920px;
   --breakpoint-4xl: 2560px;
-  --font-sans: "Outfit", sans-serif;
+  --font-sans: "Outfit", "Noto Sans TC", "Noto Sans SC", sans-serif;
   --font-logo: "Noto Sans TC", sans-serif;
   --font-roboto: "Roboto", sans-serif;
-  --font-quicksand: "Quicksand", "Noto Sans TC", "Noto Sans SC", sans-serif;
 }
 
 body { 
