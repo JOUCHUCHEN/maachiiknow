@@ -12,7 +12,6 @@ import {
   Play,
   Pause,
   Delete,
-  Printer,
   Download,
   ChevronRight
 } from 'lucide-react';
@@ -437,16 +436,6 @@ export default function ToyColorExam() {
     setSpeakTask2({ q1: 0, q2: 0 });
     setSpeakTask3({ q1: 0, q2: 0 });
     setSection('written');
-  };
-
-  const handleDownloadPDF = () => {
-    const prevTitle = document.title;
-    const safeName = (studentName || 'Student').trim().replace(/\s+/g, '_');
-    document.title = `Toy_Color_Exam_${safeName}_${scores.total}pts`;
-    window.print();
-    setTimeout(() => {
-      document.title = prevTitle;
-    }, 500);
   };
 
   const handleDownloadHTML = () => {
@@ -1263,31 +1252,14 @@ export default function ToyColorExam() {
               <RotateCcw size={16} /> 重考
             </button>
             {submitted && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="px-4 py-2 rounded-2xl bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-black text-sm flex items-center gap-1.5"
-                >
-                  <Printer size={16} /> 列印
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDownloadPDF}
-                  className="px-4 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-sm flex items-center gap-1.5 shadow"
-                  title="在列印視窗將「目的地」選為「另存為 PDF」即可下載"
-                >
-                  <Download size={16} /> 下載 PDF
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDownloadHTML}
-                  className="px-4 py-2 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-black text-sm flex items-center gap-1.5 shadow"
-                  title="保存為完整離線版網頁（.html），包含所有題目與批改結果"
-                >
-                  <Download size={16} /> 保存離線網頁
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={handleDownloadHTML}
+                className="px-4 py-2 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-black text-sm flex items-center gap-1.5 shadow"
+                title="保存為完整離線版網頁（.html），包含所有題目與批改結果"
+              >
+                <Download size={16} /> 保存離線網頁
+              </button>
             )}
             <button
               type="button"
