@@ -449,6 +449,160 @@ export default function ToyColorExam() {
     }, 500);
   };
 
+  const handleDownloadHTML = () => {
+    const esc = (str) =>
+      String(str ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    const badge = (ok) =>
+      ok
+        ? '<span style="color:#059669;font-weight:900;">✓ 正確</span>'
+        : '<span style="color:#e11d48;font-weight:900;">✗ 錯誤</span>';
+
+    const spellRows = WRITTEN_SPELL.map((q, i) => {
+      const val = (spellAns[q.id] || '').trim();
+      const ok = val.toLowerCase() === q.answer;
+      return `<tr><td>${i + 1}. ${q.emoji} ${q.zh}</td><td><b>${esc(val || '(未作答)')}</b></td><td>${q.answer}</td><td>${badge(ok)}</td></tr>`;
+    }).join('');
+
+    const choiceRows = WRITTEN_CHOICE.map((q, i) => {
+      const val = choiceAns[q.id] || '';
+      const ok = val === q.answer;
+      return `<tr><td>${i + 1}. ${esc(q.prompt)}</td><td><b>${esc(val || '(未作答)')}</b></td><td>${q.answer}</td><td>${badge(ok)}</td></tr>`;
+    }).join('');
+
+    const mixRows = WRITTEN_MIX.map((q, i) => {
+      const val = (mixAns[q.id] || '').trim();
+      const ok = val.toLowerCase() === q.answer;
+      const expr = `${q.blank === 'left' ? '___' : q.left} + ${q.blank === 'right' ? '___' : q.right} = ${q.blank === 'result' ? '___' : q.result}`;
+      return `<tr><td>${i + 1}. ${expr}</td><td><b>${esc(val || '(未作答)')}</b></td><td>${q.answer}</td><td>${badge(ok)}</td></tr>`;
+    }).join('');
+
+    const unscrambleRows = WRITTEN_UNSCRAMBLE.map((q, i) => {
+      const built = (unscrambleAns[q.id] || []).map((x) => x.text).join(' ').trim();
+      const ok = built === q.answer;
+      return `<tr><td>${i + 1}. 重組</td><td><b>${esc(built || '(未作答)')}</b></td><td>${esc(q.answer)}</td><td>${badge(ok)}</td></tr>`;
+    }).join('');
+
+    const bonusWrittenCards = PHONICS_BONUS_WORDS.map((q, i) => {
+      const val = bonusWrittenAns[q.id] || '';
+      const ok = val === q.word;
+      return `<div class="card ${ok ? 'ok' : 'err'}"><div><b>${i + 1}. ${q.emoji} ${q.zh}</b></div><div>作答：${esc(val || '(未選)')}</div><div>答案：${q.word} ${ok ? '✓' : '✗'}</div></div>`;
+    }).join('');
+
+    const listenCircleRows = LISTEN_CIRCLE.map((q, i) => {
+      const val = listenCircleAns[q.id] || '';
+      const ok = val === q.answer;
+      return `<tr><td>${i + 1}. (${q.options.join(' / ')})</td><td><b>${esc(val || '(未作答)')}</b></td><td>${q.answer}</td><td>${badge(ok)}</td></tr>`;
+    }).join('');
+
+    const listenDistRows = LISTEN_DIST.map((q, i) => {
+      const a = listenDistAns[q.id] || {};
+      const ok = a.dist === q.distAns && a.toy === q.toyAns;
+      return `<tr><td>${i + 1}. ${esc(q.script)}</td><td><b>${esc(a.dist || '-')} / ${esc(a.toy || '-')}</b></td><td>${q.distAns} / ${q.toyAns}</td><td>${badge(ok)}</td></tr>`;
+    }).join('');
+
+    const listenComboRows = LISTEN_COMBO.map((q, i) => {
+      const a = listenComboAns[q.id] || {};
+      const ok = a.color === q.colorAns && a.toy === q.toyAns;
+      return `<tr><td>${i + 1}. ${esc(q.script)}</td><td><b>${esc(a.color || '-')} ${esc(a.toy || '-')}</b></td><td>${q.colorAns} ${q.toyAns}</td><td>${badge(ok)}</td></tr>`;
+    }).join('');
+
+    const bonusListenCards = PHONICS_BONUS_WORDS.map((q, i) => {
+      const val = bonusListenAns[q.id] || '';
+      const ok = val === q.word;
+      return `<div class="card ${ok ? 'ok' : 'err'}"><div><b>${i + 1}. (${q.options.join('/')})</b></div><div>作答：${esc(val || '(未選)')}</div><div>答案：${q.word} ${ok ? '✓' : '✗'}</div></div>`;
+    }).join('');
+
+    const speak1Items = TOY_LIST.map((w) => `<span class="pill ${speakTask1[w] ? 'ok' : 'err'}">${w}: ${speakTask1[w] ? '1分 ✓' : '0分'}</span>`).join('');
+
+    const safeName = (studentName || 'Student').trim().replace(/\s+/g, '_');
+    const html = `<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Toy & Color 測驗結果 - ${esc(studentName || '未填寫')}</title>
+<style>
+  body { font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; background: #f8fafc; color: #1e293b; margin: 0; padding: 24px; line-height: 1.5; }
+  .wrap { max-width: 960px; margin: 0 auto; background: #fff; padding: 28px; border-radius: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); }
+  h1 { margin: 0 0 6px; font-size: 24px; }
+  h2 { margin: 24px 0 10px; font-size: 18px; padding-bottom: 6px; border-bottom: 2px solid #e2e8f0; }
+  h3 { margin: 16px 0 8px; font-size: 15px; color: #334155; }
+  .summary { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 20px; padding: 14px; background: #f1f5f9; border-radius: 14px; font-weight: 900; }
+  .pill { display: inline-block; padding: 4px 10px; border-radius: 10px; background: #fff; border: 1px solid #cbd5e1; margin: 2px; font-size: 13px; }
+  .pill.ok { background: #d1fae5; border-color: #10b981; color: #065f46; }
+  .pill.err { background: #ffe4e6; border-color: #f43f5e; color: #9f1239; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 13px; }
+  th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; }
+  th { background: #f8fafc; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .card { border: 2px solid #e2e8f0; border-radius: 12px; padding: 8px 10px; font-size: 13px; }
+  .card.ok { background: #ecfdf5; border-color: #34d399; }
+  .card.err { background: #fff1f2; border-color: #fb7185; }
+  @media print { body { background: #fff; padding: 0; } .wrap { box-shadow: none; padding: 12px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📝 Toy &amp; Color 綜合測驗結果（離線版）</h1>
+  <div style="font-size:15px;font-weight:900;color:#0f172a;margin-top:6px;">學生姓名：${esc(studentName || '未填寫')}</div>
+  <div class="summary">
+    <span class="pill">筆試：${scores.written}/50</span>
+    <span class="pill">聽力：${scores.listening}/30</span>
+    <span class="pill">口試：${scores.speaking}/20</span>
+    <span class="pill">正卷總分：${scores.total}/100</span>
+    <span class="pill">加分（筆試+${scores.bonusWritten}／聽力+${scores.bonusListening}）：+${scores.bonusTotal}/30</span>
+  </div>
+
+  <h2>第一部分：筆試（${scores.written}/50 + 加分 ${scores.bonusWritten}/15）</h2>
+  <h3>A. 單字拼寫填空 Look and Spell</h3>
+  <table><tr><th>題目</th><th>學生作答</th><th>參考答案</th><th>結果</th></tr>${spellRows}</table>
+  <h3>B. 遠近判斷選擇 Read and Choose</h3>
+  <table><tr><th>題目</th><th>學生作答</th><th>參考答案</th><th>結果</th></tr>${choiceRows}</table>
+  <h3>C. 色彩實驗室混色題 Color Mixing Lab</h3>
+  <table><tr><th>題目</th><th>學生作答</th><th>參考答案</th><th>結果</th></tr>${mixRows}</table>
+  <h3>D. 句子重組 Unscramble</h3>
+  <table><tr><th>題目</th><th>學生作答</th><th>參考答案</th><th>結果</th></tr>${unscrambleRows}</table>
+  <h3>⭐ E. 【加分題】Phonics 單字識別（3×5）</h3>
+  <div class="grid3">${bonusWrittenCards}</div>
+
+  <h2>第二部分：聽力（${scores.listening}/30 + 加分 ${scores.bonusListening}/15）</h2>
+  <h3>A. 聽音辨字 Listen and Circle</h3>
+  <table><tr><th>選項</th><th>學生作答</th><th>參考答案</th><th>結果</th></tr>${listenCircleRows}</table>
+  <h3>B. 聽對話判斷距離 Listen and Check</h3>
+  <table><tr><th>題目</th><th>學生作答</th><th>參考答案</th><th>結果</th></tr>${listenDistRows}</table>
+  <h3>C. 聽力綜合配對 Listen and Match</h3>
+  <table><tr><th>題目</th><th>學生作答</th><th>參考答案</th><th>結果</th></tr>${listenComboRows}</table>
+  <h3>⭐ D. 【加分題】聽力識別（3×5）</h3>
+  <div class="grid3">${bonusListenCards}</div>
+
+  <h2>第三部分：口試（${scores.speaking}/20）</h2>
+  <h3>Task 1：單字發音快問快答（6 分）</h3>
+  <div>${speak1Items}</div>
+  <h3>Task 2：遠近指示對話 Near or Far Q&amp;A（8 分）</h3>
+  <table>
+    <tr><th>題目</th><th>得分</th></tr>
+    <tr><td>👇 近處 Near — What's this? (It's a doll.)</td><td><b>${speakTask2.q1 || 0} / 4 分</b></td></tr>
+    <tr><td>👉 遠處 Far — What's that? (It's a kite.)</td><td><b>${speakTask2.q2 || 0} / 4 分</b></td></tr>
+  </table>
+  <h3>Task 3：玩具店顏色問答 Toy Shop Q&amp;A（6 分）</h3>
+  <table>
+    <tr><th>題目</th><th>得分</th></tr>
+    <tr><td>What color is it? (It's red.)</td><td><b>${speakTask3.q1 || 0} / 3 分</b></td></tr>
+    <tr><td>What is it? (It's a green robot.)</td><td><b>${speakTask3.q2 || 0} / 3 分</b></td></tr>
+  </table>
+</div>
+</body>
+</html>`;
+
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Toy_Color_Exam_${safeName}_${scores.total}pts.html`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-sky-50 via-amber-50 to-pink-50 p-3 sm:p-5 font-sans text-slate-800">
       <div className="max-w-5xl mx-auto flex flex-col gap-4">
@@ -459,7 +613,7 @@ export default function ToyColorExam() {
               📝 Toy &amp; Color 綜合測驗卷
             </h1>
             <p className="text-xs font-bold text-slate-500">
-              總分 100 分（筆試 50 ／ 聽力 30 ／ 口試 20）＋ Phonics 加分最高 30 分
+              總分 100 分（筆試 50 ／ 聽力 30 ／ 口試 20）＋ 加分題最高 30 分
             </p>
             <p className="hidden print:block text-sm font-black text-slate-800 mt-1">
               學生姓名：{studentName || '未填寫'}
@@ -1124,6 +1278,14 @@ export default function ToyColorExam() {
                   title="在列印視窗將「目的地」選為「另存為 PDF」即可下載"
                 >
                   <Download size={16} /> 下載 PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadHTML}
+                  className="px-4 py-2 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-black text-sm flex items-center gap-1.5 shadow"
+                  title="保存為完整離線版網頁（.html），包含所有題目與批改結果"
+                >
+                  <Download size={16} /> 保存離線網頁
                 </button>
               </>
             )}
