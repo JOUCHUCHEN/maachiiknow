@@ -16,6 +16,9 @@ import ColorToyAdventure from './ColorToyAdventure';
 import ToyVocabularyGame from './ToyVocabularyGame';
 import ToyExplorer from './ToyExplorer';
 
+// 📝 引入玩具與顏色綜合測驗元件
+import ToyColorExam from './ToyColorExam';
+
 // 🐾 引入 Cat Rescue 英語教案元件
 import CatRescueLesson from './CatRescueLesson';
 
@@ -126,6 +129,16 @@ function Home() {
                 <div className="relative z-10 text-left">
                   <h3 className="text-2xl font-black mb-1 drop-shadow-md">🔭 Toy Explorer</h3>
                   <p className="text-emerald-50 text-sm font-bold opacity-95">Learn What&apos;s this? &amp; What&apos;s that? with toys</p>
+                </div>
+              </Link>
+
+              <Link to="/toy-color-exam" className="bg-gradient-to-br from-amber-500 to-orange-600 rounded-[2rem] p-6 text-white cursor-pointer hover:-translate-y-1 transition-all duration-300 relative overflow-hidden flex flex-col justify-center min-h-[11rem] shadow-md hover:shadow-xl group w-full text-left">
+                <div className="absolute -right-2 -bottom-4 opacity-[0.15] group-hover:scale-110 transition-transform duration-700">
+                  <span className="text-[9rem] leading-none">📝</span>
+                </div>
+                <div className="relative z-10 text-left">
+                  <h3 className="text-2xl font-black mb-1 drop-shadow-md">📝 Toy &amp; Color Exam</h3>
+                  <p className="text-amber-50 text-sm font-bold opacity-95">Written, listening &amp; speaking test</p>
                 </div>
               </Link>
             </div>
@@ -256,6 +269,9 @@ export default function App() {
           {/* 🧸 玩具英文單字遊戲獨立頁面路由 */}
           <Route path="toy-vocabulary-game" element={<ToyVocabularyGame />} />
           <Route path="toy-explorer" element={<ToyExplorer />} />
+
+          {/* 📝 玩具與顏色綜合測驗路由 */}
+          <Route path="toy-color-exam" element={<ToyColorExam />} />
           
           {/* Cat Rescue 英語教案路由 */}
           <Route path="english-cat-rescue" element={<CatRescueLesson />} />
