@@ -689,7 +689,8 @@ export default function ToyColorExam() {
                         const isAns = opt === q.answer;
                         let style = 'bg-white border-slate-200 hover:border-purple-400';
                         if (picked && !submitted) style = 'bg-purple-600 text-white border-purple-700';
-                        if (submitted && isAns) style = 'bg-emerald-100 border-emerald-500 text-emerald-900';
+                        if (submitted && isAns && picked) style = 'bg-emerald-500 text-white border-emerald-600';
+                        if (submitted && isAns && !picked) style = 'bg-emerald-100 border-emerald-500 text-emerald-900';
                         if (submitted && picked && !isAns) style = 'bg-rose-100 border-rose-500 text-rose-900';
                         return (
                           <button
@@ -699,7 +700,7 @@ export default function ToyColorExam() {
                             onClick={() => setListenCircleAns((p) => ({ ...p, [q.id]: opt }))}
                             className={`py-1.5 rounded-xl border-2 font-black text-xs transition ${style}`}
                           >
-                            {opt}
+                            {submitted && picked && isAns ? `✓ ${opt}` : opt}
                           </button>
                         );
                       })}
