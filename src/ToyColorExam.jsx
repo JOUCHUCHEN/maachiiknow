@@ -13,6 +13,7 @@ import {
   Pause,
   Delete,
   Printer,
+  Download,
   ChevronRight
 } from 'lucide-react';
 
@@ -48,6 +49,29 @@ const COLOR_HEX = {
 };
 
 const TOY_LIST = ['ball', 'doll', 'car', 'kite', 'robot', 'yo-yo'];
+
+// 固定順序的 19 個 Phonics 加分單字
+const PHONICS_BONUS_WORDS = [
+  { id: 'p1', word: 'pig', zh: '豬', emoji: '🐷', options: ['pig', 'pan', 'wig'] },
+  { id: 'p2', word: 'pan', zh: '平底鍋', emoji: '🍳', options: ['pig', 'pan', 'van'] },
+  { id: 'p3', word: 'queen', zh: '皇后', emoji: '👑', options: ['quiz', 'queen', 'rabbit'] },
+  { id: 'p4', word: 'quiz', zh: '測驗', emoji: '❓', options: ['queen', 'quiz', 'zip'] },
+  { id: 'p5', word: 'rabbit', zh: '兔子', emoji: '🐰', options: ['rabbit', 'robot', 'red'] },
+  { id: 'p6', word: 'seven', zh: '七', emoji: '7️⃣', options: ['six', 'seven', 'sun'] },
+  { id: 'p7', word: 'sun', zh: '太陽', emoji: '☀️', options: ['six', 'sun', 'ten'] },
+  { id: 'p8', word: 'top', zh: '陀螺／頂端', emoji: '🔝', options: ['ten', 'top', 'up'] },
+  { id: 'p9', word: 'ten', zh: '十', emoji: '🔟', options: ['top', 'ten', 'vest'] },
+  { id: 'p10', word: 'umbrella', zh: '雨傘', emoji: '☂️', options: ['up', 'umbrella', 'van'] },
+  { id: 'p11', word: 'up', zh: '向上', emoji: '⬆️', options: ['up', 'umbrella', 'top'] },
+  { id: 'p12', word: 'vest', zh: '背心', emoji: '🦺', options: ['van', 'vest', 'watch'] },
+  { id: 'p13', word: 'van', zh: '廂型車', emoji: '🚐', options: ['vest', 'van', 'pan'] },
+  { id: 'p14', word: 'watch', zh: '手錶', emoji: '⌚', options: ['wig', 'watch', 'vest'] },
+  { id: 'p15', word: 'wig', zh: '假髮', emoji: '💇', options: ['watch', 'wig', 'pig'] },
+  { id: 'p16', word: 'six', zh: '六', emoji: '6️⃣', options: ['six', 'fox', 'seven'] },
+  { id: 'p17', word: 'fox', zh: '狐狸', emoji: '🦊', options: ['six', 'fox', 'box'] },
+  { id: 'p18', word: 'zoo', zh: '動物園', emoji: '🦁', options: ['zip', 'zoo', 'quiz'] },
+  { id: 'p19', word: 'zip', zh: '拉鍊', emoji: '🤐', options: ['zoo', 'zip', 'six'] }
+];
 
 function ToySVG({ toyId, hexColor = '#38BDF8', className = 'w-20 h-20' }) {
   switch (toyId) {
@@ -118,7 +142,7 @@ function ToySVG({ toyId, hexColor = '#38BDF8', className = 'w-20 h-20' }) {
 }
 
 // ==========================================
-// 考題題庫定義
+// 考題題庫定義（全部固定順序，不隨機變動）
 // ==========================================
 const WRITTEN_SPELL = [
   { id: 's1', zh: '機器人', emoji: '🤖', answer: 'robot' },
@@ -227,11 +251,13 @@ export default function ToyColorExam() {
   const [choiceAns, setChoiceAns] = useState({});
   const [mixAns, setMixAns] = useState({});
   const [unscrambleAns, setUnscrambleAns] = useState({ u1: [], u2: [], u3: [], u4: [] });
+  const [bonusWrittenAns, setBonusWrittenAns] = useState({});
 
   // 聽力答案狀態
   const [listenCircleAns, setListenCircleAns] = useState({});
   const [listenDistAns, setListenDistAns] = useState({});
   const [listenComboAns, setListenComboAns] = useState({});
+  const [bonusListenAns, setBonusListenAns] = useState({});
 
   // 口試教師評分狀態（總分 20）
   const [speakTask1, setSpeakTask1] = useState({}); // 6 words, 1 pt each
@@ -376,11 +402,23 @@ export default function ToyColorExam() {
     const s3 = (speakTask3.q1 || 0) + (speakTask3.q2 || 0);
     const speaking = s1 + s2 + s3;
 
+    // 加分項目（筆試 +19 / 聽力 +19）
+    let bonusWritten = 0;
+    let bonusListening = 0;
+    PHONICS_BONUS_WORDS.forEach((q) => {
+      if (bonusWrittenAns[q.id] === q.word) bonusWritten += 1;
+      if (bonusListenAns[q.id] === q.word) bonusListening += 1;
+    });
+    const bonusTotal = bonusWritten + bonusListening;
+
     return {
       written,
       listening,
       speaking,
-      total: written + listening + speaking
+      total: written + listening + speaking,
+      bonusWritten,
+      bonusListening,
+      bonusTotal
     };
   };
 
@@ -394,13 +432,25 @@ export default function ToyColorExam() {
     setChoiceAns({});
     setMixAns({});
     setUnscrambleAns({ u1: [], u2: [], u3: [], u4: [] });
+    setBonusWrittenAns({});
     setListenCircleAns({});
     setListenDistAns({});
     setListenComboAns({});
+    setBonusListenAns({});
     setSpeakTask1({});
     setSpeakTask2({ q1: 0, q2: 0 });
     setSpeakTask3({ q1: 0, q2: 0 });
     setSection('written');
+  };
+
+  const handleDownloadPDF = () => {
+    const prevTitle = document.title;
+    const safeName = (studentName || 'Student').trim().replace(/\s+/g, '_');
+    document.title = `Toy_Color_Exam_${safeName}_${scores.total}pts`;
+    window.print();
+    setTimeout(() => {
+      document.title = prevTitle;
+    }, 500);
   };
 
   return (
@@ -413,7 +463,7 @@ export default function ToyColorExam() {
               📝 Toy &amp; Color 綜合測驗卷
             </h1>
             <p className="text-xs font-bold text-slate-500">
-              總分 100 分（筆試 50 ／ 聽力 30 ／ 口試 20）
+              總分 100 分（筆試 50 ／ 聽力 30 ／ 口試 20）＋ Phonics 加分最高 38 分
             </p>
           </div>
 
@@ -425,7 +475,7 @@ export default function ToyColorExam() {
               onChange={(e) => setStudentName(e.target.value)}
               className="px-3 py-1.5 rounded-xl border-2 border-slate-200 text-sm font-bold focus:outline-none focus:border-sky-400 w-36"
             />
-            <div className="flex items-center gap-1.5 bg-amber-100 border border-amber-300 px-3 py-1.5 rounded-xl font-black text-amber-900 text-sm">
+            <div className="flex items-center gap-1.5 bg-amber-100 border border-amber-300 px-3 py-1.5 rounded-xl font-black text-amber-900 text-sm print:hidden">
               <Clock size={16} />
               <span>{formatTime(timers[section])}</span>
               <button
@@ -441,7 +491,7 @@ export default function ToyColorExam() {
         </header>
 
         {/* 三大部分切換頁籤 */}
-        <nav className="grid grid-cols-3 gap-2.5">
+        <nav className="grid grid-cols-3 gap-2.5 print:hidden">
           {[
             { id: 'written', icon: PenTool, label: '第一部分：筆試', sub: '40 分鐘・50 分', color: 'bg-sky-500 border-sky-600' },
             { id: 'listening', icon: Headphones, label: '第二部分：聽力', sub: '20 分鐘・30 分', color: 'bg-purple-500 border-purple-600' },
@@ -473,7 +523,7 @@ export default function ToyColorExam() {
         </nav>
 
         {/* ========================================== */}
-        {/* 第一部分：筆試 (50 分) */}
+        {/* 第一部分：筆試 (50 分 + Phonics 加分 19 分) */}
         {/* ========================================== */}
         {section === 'written' && (
           <div className="bg-white rounded-3xl p-4 sm:p-6 shadow-md border-2 border-sky-100 flex flex-col gap-6">
@@ -603,7 +653,7 @@ export default function ToyColorExam() {
                           type="button"
                           disabled={submitted || chosen.length === 0}
                           onClick={() => popUnscrambleToken(q.id)}
-                          className="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 flex items-center gap-1 disabled:opacity-40"
+                          className="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 flex items-center gap-1 disabled:opacity-40 print:hidden"
                         >
                           <Delete size={14} /> 退回
                         </button>
@@ -650,7 +700,45 @@ export default function ToyColorExam() {
               </div>
             </section>
 
-            <div className="flex justify-end">
+            {/* E. 筆試加分：Phonics 單字識別 */}
+            <section className="pt-4 border-t-2 border-dashed border-amber-300">
+              <h2 className="text-lg font-black text-amber-700 mb-3">
+                ⭐ E. 【加分題】Phonics 單字識別（每題 +1 分，共 +19 分）
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {PHONICS_BONUS_WORDS.map((q, idx) => (
+                  <div key={q.id} className="p-3 rounded-2xl bg-amber-50/70 border-2 border-amber-200 flex flex-col gap-2">
+                    <span className="font-black text-sm text-amber-950">
+                      {idx + 1}. {q.emoji} {q.zh}
+                    </span>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {q.options.map((opt) => {
+                        const picked = bonusWrittenAns[q.id] === opt;
+                        const isAns = opt === q.word;
+                        let style = 'bg-white border-slate-200 hover:border-amber-400';
+                        if (picked && !submitted) style = 'bg-amber-500 text-white border-amber-600';
+                        if (submitted && isAns && picked) style = 'bg-emerald-500 text-white border-emerald-600';
+                        if (submitted && isAns && !picked) style = 'bg-emerald-100 border-emerald-500 text-emerald-900';
+                        if (submitted && picked && !isAns) style = 'bg-rose-100 border-rose-500 text-rose-900';
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            disabled={submitted}
+                            onClick={() => setBonusWrittenAns((p) => ({ ...p, [q.id]: opt }))}
+                            className={`py-1 rounded-xl border-2 font-black text-xs transition ${style}`}
+                          >
+                            {submitted && picked && isAns ? `✓ ${opt}` : opt}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <div className="flex justify-end print:hidden">
               <button
                 type="button"
                 onClick={() => setSection('listening')}
@@ -663,7 +751,7 @@ export default function ToyColorExam() {
         )}
 
         {/* ========================================== */}
-        {/* 第二部分：聽力 (30 分) */}
+        {/* 第二部分：聽力 (30 分 + Phonics 加分 19 分) */}
         {/* ========================================== */}
         {section === 'listening' && (
           <div className="bg-white rounded-3xl p-4 sm:p-6 shadow-md border-2 border-purple-100 flex flex-col gap-6">
@@ -678,7 +766,7 @@ export default function ToyColorExam() {
                       <button
                         type="button"
                         onClick={() => playAudio(q.audioKey)}
-                        className="px-3 py-1 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs flex items-center gap-1"
+                        className="px-3 py-1 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs flex items-center gap-1 print:hidden"
                       >
                         <Volume2 size={14} /> 播放
                       </button>
@@ -724,7 +812,7 @@ export default function ToyColorExam() {
                         <button
                           type="button"
                           onClick={() => playAudio(q.script)}
-                          className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-1"
+                          className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-1 print:hidden"
                         >
                           <Volume2 size={14} /> 播放對話
                         </button>
@@ -779,7 +867,7 @@ export default function ToyColorExam() {
                         <button
                           type="button"
                           onClick={() => playAudio(q.script)}
-                          className="px-3 py-1 rounded-xl bg-pink-500 hover:bg-pink-600 text-white font-bold text-xs flex items-center gap-1"
+                          className="px-3 py-1 rounded-xl bg-pink-500 hover:bg-pink-600 text-white font-bold text-xs flex items-center gap-1 print:hidden"
                         >
                           <Volume2 size={14} /> 播放
                         </button>
@@ -826,7 +914,52 @@ export default function ToyColorExam() {
               </div>
             </section>
 
-            <div className="flex justify-end">
+            {/* D. Phonics 聽力識別加分 */}
+            <section className="pt-4 border-t-2 border-dashed border-amber-300">
+              <h2 className="text-lg font-black text-amber-700 mb-3">
+                ⭐ D. 【加分題】Phonics 聽力識別（每題 +1 分，共 +19 分）
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {PHONICS_BONUS_WORDS.map((q, idx) => (
+                  <div key={q.id} className="p-3 rounded-2xl bg-amber-50/70 border-2 border-amber-200 flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-black text-sm text-amber-950">第 {idx + 1} 題</span>
+                      <button
+                        type="button"
+                        onClick={() => playAudio(q.word)}
+                        className="px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center gap-1 print:hidden"
+                      >
+                        <Volume2 size={14} /> 播放
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {q.options.map((opt) => {
+                        const picked = bonusListenAns[q.id] === opt;
+                        const isAns = opt === q.word;
+                        let style = 'bg-white border-slate-200 hover:border-amber-400';
+                        if (picked && !submitted) style = 'bg-amber-500 text-white border-amber-600';
+                        if (submitted && isAns && picked) style = 'bg-emerald-500 text-white border-emerald-600';
+                        if (submitted && isAns && !picked) style = 'bg-emerald-100 border-emerald-500 text-emerald-900';
+                        if (submitted && picked && !isAns) style = 'bg-rose-100 border-rose-500 text-rose-900';
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            disabled={submitted}
+                            onClick={() => setBonusListenAns((p) => ({ ...p, [q.id]: opt }))}
+                            className={`py-1 rounded-xl border-2 font-black text-xs transition ${style}`}
+                          >
+                            {submitted && picked && isAns ? `✓ ${opt}` : opt}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <div className="flex justify-end print:hidden">
               <button
                 type="button"
                 onClick={() => setSection('speaking')}
@@ -859,7 +992,7 @@ export default function ToyColorExam() {
                     >
                       <ToySVG toyId={word} hexColor="#38BDF8" className="w-14 h-14" />
                       <span className="font-black text-sm">{word}</span>
-                      <div className="flex gap-1">
+                      <div className="flex gap-1 print:hidden">
                         <button
                           type="button"
                           onClick={() => checkPronunciation(word)}
@@ -953,13 +1086,16 @@ export default function ToyColorExam() {
 
         {/* 底部操作列與交卷成績單 */}
         <footer className="bg-white/95 rounded-3xl p-4 shadow-md border-2 border-white flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 text-sm font-black">
+          <div className="flex flex-wrap items-center gap-3 text-sm font-black">
             <span className="text-sky-700">筆試：{submitted ? `${scores.written}/50` : '--/50'}</span>
             <span className="text-purple-700">聽力：{submitted ? `${scores.listening}/30` : '--/30'}</span>
             <span className="text-rose-700">口試：{scores.speaking}/20</span>
+            <span className="text-amber-600">
+              加分：{submitted ? `+${scores.bonusTotal}/38` : '--/38'}
+            </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
             <button
               type="button"
               onClick={handleResetAll}
@@ -968,13 +1104,23 @@ export default function ToyColorExam() {
               <RotateCcw size={16} /> 重考
             </button>
             {submitted && (
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="px-4 py-2 rounded-2xl bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-black text-sm flex items-center gap-1.5"
-              >
-                <Printer size={16} /> 列印
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="px-4 py-2 rounded-2xl bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-black text-sm flex items-center gap-1.5"
+                >
+                  <Printer size={16} /> 列印
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadPDF}
+                  className="px-4 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-sm flex items-center gap-1.5 shadow"
+                  title="在列印視窗將「目的地」選為「另存為 PDF」即可下載"
+                >
+                  <Download size={16} /> 下載 PDF
+                </button>
+              </>
             )}
             <button
               type="button"
@@ -984,7 +1130,8 @@ export default function ToyColorExam() {
               }}
               className="px-6 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm flex items-center gap-1.5 shadow"
             >
-              <Award size={18} /> {submitted ? `總分：${scores.total} / 100` : '交卷並計算總分'}
+              <Award size={18} />{' '}
+              {submitted ? `總分：${scores.total}/100 (+${scores.bonusTotal})` : '交卷並計算總分'}
             </button>
           </div>
         </footer>
