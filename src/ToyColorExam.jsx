@@ -50,7 +50,7 @@ const COLOR_HEX = {
 
 const TOY_LIST = ['ball', 'doll', 'car', 'kite', 'robot', 'yo-yo'];
 
-// 固定順序的 19 個 Phonics 加分單字
+// 固定順序的 15 個 Phonics 加分單字（3×5 排列）
 const PHONICS_BONUS_WORDS = [
   { id: 'p1', word: 'pig', zh: '豬', emoji: '🐷', options: ['pig', 'pan', 'wig'] },
   { id: 'p2', word: 'pan', zh: '平底鍋', emoji: '🍳', options: ['pig', 'pan', 'van'] },
@@ -66,11 +66,7 @@ const PHONICS_BONUS_WORDS = [
   { id: 'p12', word: 'vest', zh: '背心', emoji: '🦺', options: ['van', 'vest', 'watch'] },
   { id: 'p13', word: 'van', zh: '廂型車', emoji: '🚐', options: ['vest', 'van', 'pan'] },
   { id: 'p14', word: 'watch', zh: '手錶', emoji: '⌚', options: ['wig', 'watch', 'vest'] },
-  { id: 'p15', word: 'wig', zh: '假髮', emoji: '💇', options: ['watch', 'wig', 'pig'] },
-  { id: 'p16', word: 'six', zh: '六', emoji: '6️⃣', options: ['six', 'fox', 'seven'] },
-  { id: 'p17', word: 'fox', zh: '狐狸', emoji: '🦊', options: ['six', 'fox', 'box'] },
-  { id: 'p18', word: 'zoo', zh: '動物園', emoji: '🦁', options: ['zip', 'zoo', 'quiz'] },
-  { id: 'p19', word: 'zip', zh: '拉鍊', emoji: '🤐', options: ['zoo', 'zip', 'six'] }
+  { id: 'p15', word: 'wig', zh: '假髮', emoji: '💇', options: ['watch', 'wig', 'pig'] }
 ];
 
 function ToySVG({ toyId, hexColor = '#38BDF8', className = 'w-20 h-20' }) {
@@ -402,7 +398,7 @@ export default function ToyColorExam() {
     const s3 = (speakTask3.q1 || 0) + (speakTask3.q2 || 0);
     const speaking = s1 + s2 + s3;
 
-    // 加分項目（筆試 +19 / 聽力 +19）
+    // 加分項目（筆試 +15 / 聽力 +15）
     let bonusWritten = 0;
     let bonusListening = 0;
     PHONICS_BONUS_WORDS.forEach((q) => {
@@ -463,11 +459,14 @@ export default function ToyColorExam() {
               📝 Toy &amp; Color 綜合測驗卷
             </h1>
             <p className="text-xs font-bold text-slate-500">
-              總分 100 分（筆試 50 ／ 聽力 30 ／ 口試 20）＋ Phonics 加分最高 38 分
+              總分 100 分（筆試 50 ／ 聽力 30 ／ 口試 20）＋ Phonics 加分最高 30 分
+            </p>
+            <p className="hidden print:block text-sm font-black text-slate-800 mt-1">
+              學生姓名：{studentName || '未填寫'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
             <input
               type="text"
               placeholder="輸入學生姓名"
@@ -475,7 +474,7 @@ export default function ToyColorExam() {
               onChange={(e) => setStudentName(e.target.value)}
               className="px-3 py-1.5 rounded-xl border-2 border-slate-200 text-sm font-bold focus:outline-none focus:border-sky-400 w-36"
             />
-            <div className="flex items-center gap-1.5 bg-amber-100 border border-amber-300 px-3 py-1.5 rounded-xl font-black text-amber-900 text-sm print:hidden">
+            <div className="flex items-center gap-1.5 bg-amber-100 border border-amber-300 px-3 py-1.5 rounded-xl font-black text-amber-900 text-sm">
               <Clock size={16} />
               <span>{formatTime(timers[section])}</span>
               <button
@@ -523,566 +522,572 @@ export default function ToyColorExam() {
         </nav>
 
         {/* ========================================== */}
-        {/* 第一部分：筆試 (50 分 + Phonics 加分 19 分) */}
+        {/* 第一部分：筆試 (50 分 + Phonics 加分 15 分) */}
         {/* ========================================== */}
-        {section === 'written' && (
-          <div className="bg-white rounded-3xl p-4 sm:p-6 shadow-md border-2 border-sky-100 flex flex-col gap-6">
-            {/* A. 拼寫填空 */}
-            <section>
-              <h2 className="text-lg font-black text-sky-700 mb-3">A. 單字拼寫填空 Look and Spell（每題 2 分，共 12 分）</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {WRITTEN_SPELL.map((q, idx) => {
-                  const val = (spellAns[q.id] || '').trim().toLowerCase();
-                  const ok = val === q.answer;
-                  return (
-                    <div key={q.id} className="p-3 rounded-2xl bg-slate-50 border-2 border-slate-200 flex items-center justify-between gap-2">
-                      <span className="font-black text-sm text-slate-700">
-                        {idx + 1}. {q.emoji} {q.zh}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        <input
-                          type="text"
-                          disabled={submitted}
-                          value={spellAns[q.id] || ''}
-                          onChange={(e) => setSpellAns((p) => ({ ...p, [q.id]: e.target.value }))}
-                          placeholder={q.answer.includes('-') ? 'xx-xx' : '_'.repeat(q.answer.length)}
-                          className="w-24 px-2 py-1 rounded-lg border-2 border-slate-300 text-center font-black text-sm focus:border-sky-500 outline-none"
-                        />
-                        {submitted && (ok ? <CheckCircle2 size={18} className="text-emerald-500" /> : <XCircle size={18} className="text-rose-500" />)}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              {submitted && (
-                <p className="text-xs font-bold text-slate-500 mt-2">
-                  參考答案：1. robot / 2. yo-yo / 3. kite / 4. purple / 5. orange / 6. yellow
-                </p>
-              )}
-            </section>
-
-            {/* B. 遠近判斷選擇 */}
-            <section>
-              <h2 className="text-lg font-black text-sky-700 mb-3">B. 遠近判斷選擇 Read and Choose（每題 3 分，共 12 分）</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {WRITTEN_CHOICE.map((q, idx) => (
-                  <div key={q.id} className="p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 flex flex-col gap-2">
-                    <div className="font-black text-sm text-slate-800">{idx + 1}. {q.prompt}</div>
-                    <div className="flex flex-col gap-1.5">
-                      {q.options.map((opt) => {
-                        const picked = choiceAns[q.id] === opt.key;
-                        const isAns = opt.key === q.answer;
-                        let style = 'bg-white border-slate-200 hover:border-sky-300';
-                        if (picked && !submitted) style = 'bg-sky-500 text-white border-sky-600';
-                        if (submitted && isAns) style = 'bg-emerald-100 border-emerald-500 text-emerald-900';
-                        if (submitted && picked && !isAns) style = 'bg-rose-100 border-rose-500 text-rose-900';
-                        return (
-                          <button
-                            key={opt.key}
-                            type="button"
-                            disabled={submitted}
-                            onClick={() => setChoiceAns((p) => ({ ...p, [q.id]: opt.key }))}
-                            className={`px-3 py-1.5 rounded-xl border-2 text-left text-sm font-bold transition ${style}`}
-                          >
-                            ({opt.key}) {opt.text}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* C. 混色題 */}
-            <section>
-              <h2 className="text-lg font-black text-sky-700 mb-3">C. 色彩實驗室混色題 Color Mixing Lab（每題 3 分，共 12 分）</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {WRITTEN_MIX.map((q, idx) => {
-                  const ok = (mixAns[q.id] || '').trim().toLowerCase() === q.answer;
-                  const renderSlot = (field, val) => {
-                    if (q.blank === field) {
-                      return (
-                        <input
-                          type="text"
-                          disabled={submitted}
-                          value={mixAns[q.id] || ''}
-                          onChange={(e) => setMixAns((p) => ({ ...p, [q.id]: e.target.value }))}
-                          placeholder="?"
-                          className="w-24 px-2 py-1 rounded-lg border-2 border-amber-400 bg-white text-center font-black text-sm focus:outline-none"
-                        />
-                      );
-                    }
-                    return (
-                      <span
-                        className="px-3 py-1 rounded-lg font-black text-sm text-white shadow-sm"
-                        style={{ backgroundColor: COLOR_HEX[val], color: val === 'yellow' ? '#422006' : '#FFF' }}
-                      >
-                        {val}
-                      </span>
-                    );
-                  };
-                  return (
-                    <div key={q.id} className="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200 flex items-center justify-center gap-2 font-black">
-                      <span className="text-slate-500 text-sm mr-1">{idx + 1}.</span>
-                      {renderSlot('left', q.left)}
-                      <span>+</span>
-                      {renderSlot('right', q.right)}
-                      <span>=</span>
-                      {renderSlot('result', q.result)}
-                      {submitted && (ok ? <CheckCircle2 size={18} className="text-emerald-500" /> : <XCircle size={18} className="text-rose-500" />)}
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* D. 句子重組 */}
-            <section>
-              <h2 className="text-lg font-black text-sky-700 mb-3">D. 句子重組 Unscramble（每題 3.5 分，共 14 分）</h2>
-              <div className="flex flex-col gap-3">
-                {WRITTEN_UNSCRAMBLE.map((q, idx) => {
-                  const chosen = unscrambleAns[q.id] || [];
-                  const built = chosen.map((x) => x.text).join(' ').trim();
-                  const ok = built === q.answer;
-                  return (
-                    <div key={q.id} className="p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 flex flex-col gap-2">
-                      <div className="flex items-center justify-between">
-                        <span className="font-black text-sm text-slate-700">第 {idx + 1} 題：點擊單字拼成句子</span>
-                        <button
-                          type="button"
-                          disabled={submitted || chosen.length === 0}
-                          onClick={() => popUnscrambleToken(q.id)}
-                          className="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 flex items-center gap-1 disabled:opacity-40 print:hidden"
-                        >
-                          <Delete size={14} /> 退回
-                        </button>
-                      </div>
-                      <div className="min-h-[42px] px-3 py-2 rounded-xl bg-white border-2 border-dashed border-sky-300 flex flex-wrap items-center gap-1.5 font-black text-sky-900">
-                        {chosen.length === 0 ? (
-                          <span className="text-slate-300 text-sm">請依序點擊下方單字卡...</span>
-                        ) : (
-                          chosen.map((item) => (
-                            <span key={item.key} className="px-2.5 py-0.5 rounded-lg bg-sky-100 border border-sky-300 text-sm">
-                              {item.text}
-                            </span>
-                          ))
-                        )}
-                        {submitted && (
-                          <span className="ml-auto">
-                            {ok ? <CheckCircle2 size={18} className="text-emerald-500" /> : <XCircle size={18} className="text-rose-500" />}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {q.pool.map((tok, tIdx) => {
-                          const key = `${tIdx}-${tok}`;
-                          const used = chosen.some((x) => x.key === key);
-                          return (
-                            <button
-                              key={key}
-                              type="button"
-                              disabled={submitted}
-                              onClick={() => toggleUnscrambleToken(q.id, tok, tIdx)}
-                              className={`px-3 py-1 rounded-xl border-2 font-black text-sm transition ${
-                                used ? 'bg-slate-200 text-slate-400 border-slate-200' : 'bg-amber-300 hover:bg-amber-400 border-amber-500 text-amber-950'
-                              }`}
-                            >
-                              {tok}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {submitted && !ok && <p className="text-xs font-bold text-emerald-700">正確答案：{q.answer}</p>}
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* E. 筆試加分：Phonics 單字識別 */}
-            <section className="pt-4 border-t-2 border-dashed border-amber-300">
-              <h2 className="text-lg font-black text-amber-700 mb-3">
-                ⭐ E. 【加分題】Phonics 單字識別（每題 +1 分，共 +19 分）
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {PHONICS_BONUS_WORDS.map((q, idx) => (
-                  <div key={q.id} className="p-3 rounded-2xl bg-amber-50/70 border-2 border-amber-200 flex flex-col gap-2">
-                    <span className="font-black text-sm text-amber-950">
+        <div className={`${section === 'written' ? 'flex' : 'hidden print:flex'} bg-white rounded-3xl p-4 sm:p-6 shadow-md border-2 border-sky-100 flex-col gap-6`}>
+          <h2 className="hidden print:block text-xl font-black text-sky-800 border-b-2 border-sky-200 pb-1">
+            第一部分：筆試 (50 分 + 加分 {scores.bonusWritten}/15)
+          </h2>
+          {/* A. 拼寫填空 */}
+          <section>
+            <h2 className="text-lg font-black text-sky-700 mb-3">A. 單字拼寫填空 Look and Spell（每題 2 分，共 12 分）</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {WRITTEN_SPELL.map((q, idx) => {
+                const val = (spellAns[q.id] || '').trim().toLowerCase();
+                const ok = val === q.answer;
+                return (
+                  <div key={q.id} className="p-3 rounded-2xl bg-slate-50 border-2 border-slate-200 flex items-center justify-between gap-2">
+                    <span className="font-black text-sm text-slate-700">
                       {idx + 1}. {q.emoji} {q.zh}
                     </span>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {q.options.map((opt) => {
-                        const picked = bonusWrittenAns[q.id] === opt;
-                        const isAns = opt === q.word;
-                        let style = 'bg-white border-slate-200 hover:border-amber-400';
-                        if (picked && !submitted) style = 'bg-amber-500 text-white border-amber-600';
-                        if (submitted && isAns && picked) style = 'bg-emerald-500 text-white border-emerald-600';
-                        if (submitted && isAns && !picked) style = 'bg-emerald-100 border-emerald-500 text-emerald-900';
-                        if (submitted && picked && !isAns) style = 'bg-rose-100 border-rose-500 text-rose-900';
-                        return (
-                          <button
-                            key={opt}
-                            type="button"
-                            disabled={submitted}
-                            onClick={() => setBonusWrittenAns((p) => ({ ...p, [q.id]: opt }))}
-                            className={`py-1 rounded-xl border-2 font-black text-xs transition ${style}`}
-                          >
-                            {submitted && picked && isAns ? `✓ ${opt}` : opt}
-                          </button>
-                        );
-                      })}
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="text"
+                        disabled={submitted}
+                        value={spellAns[q.id] || ''}
+                        onChange={(e) => setSpellAns((p) => ({ ...p, [q.id]: e.target.value }))}
+                        placeholder={q.answer.includes('-') ? 'xx-xx' : '_'.repeat(q.answer.length)}
+                        className="w-24 px-2 py-1 rounded-lg border-2 border-slate-300 text-center font-black text-sm focus:border-sky-500 outline-none"
+                      />
+                      {submitted && (ok ? <CheckCircle2 size={18} className="text-emerald-500" /> : <XCircle size={18} className="text-rose-500" />)}
                     </div>
                   </div>
-                ))}
-              </div>
-            </section>
-
-            <div className="flex justify-end print:hidden">
-              <button
-                type="button"
-                onClick={() => setSection('listening')}
-                className="px-6 py-2.5 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-black text-sm flex items-center gap-1.5 shadow"
-              >
-                前往第二部分：聽力 <ChevronRight size={18} />
-              </button>
+                );
+              })}
             </div>
-          </div>
-        )}
+            {submitted && (
+              <p className="text-xs font-bold text-slate-500 mt-2">
+                參考答案：1. robot / 2. yo-yo / 3. kite / 4. purple / 5. orange / 6. yellow
+              </p>
+            )}
+          </section>
 
-        {/* ========================================== */}
-        {/* 第二部分：聽力 (30 分 + Phonics 加分 19 分) */}
-        {/* ========================================== */}
-        {section === 'listening' && (
-          <div className="bg-white rounded-3xl p-4 sm:p-6 shadow-md border-2 border-purple-100 flex flex-col gap-6">
-            {/* A. 聽音辨字 */}
-            <section>
-              <h2 className="text-lg font-black text-purple-700 mb-3">A. 聽音辨字 Listen and Circle（每題 2 分，共 12 分）</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {LISTEN_CIRCLE.map((q, idx) => (
-                  <div key={q.id} className="p-3 rounded-2xl bg-purple-50/70 border-2 border-purple-200 flex flex-col gap-2">
+          {/* B. 遠近判斷選擇 */}
+          <section>
+            <h2 className="text-lg font-black text-sky-700 mb-3">B. 遠近判斷選擇 Read and Choose（每題 3 分，共 12 分）</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {WRITTEN_CHOICE.map((q, idx) => (
+                <div key={q.id} className="p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 flex flex-col gap-2">
+                  <div className="font-black text-sm text-slate-800">{idx + 1}. {q.prompt}</div>
+                  <div className="flex flex-col gap-1.5">
+                    {q.options.map((opt) => {
+                      const picked = choiceAns[q.id] === opt.key;
+                      const isAns = opt.key === q.answer;
+                      let style = 'bg-white border-slate-200 hover:border-sky-300';
+                      if (picked && !submitted) style = 'bg-sky-500 text-white border-sky-600';
+                      if (submitted && isAns) style = 'bg-emerald-100 border-emerald-500 text-emerald-900';
+                      if (submitted && picked && !isAns) style = 'bg-rose-100 border-rose-500 text-rose-900';
+                      return (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          disabled={submitted}
+                          onClick={() => setChoiceAns((p) => ({ ...p, [q.id]: opt.key }))}
+                          className={`px-3 py-1.5 rounded-xl border-2 text-left text-sm font-bold transition ${style}`}
+                        >
+                          ({opt.key}) {opt.text}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* C. 混色題 */}
+          <section>
+            <h2 className="text-lg font-black text-sky-700 mb-3">C. 色彩實驗室混色題 Color Mixing Lab（每題 3 分，共 12 分）</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {WRITTEN_MIX.map((q, idx) => {
+                const ok = (mixAns[q.id] || '').trim().toLowerCase() === q.answer;
+                const renderSlot = (field, val) => {
+                  if (q.blank === field) {
+                    return (
+                      <input
+                        type="text"
+                        disabled={submitted}
+                        value={mixAns[q.id] || ''}
+                        onChange={(e) => setMixAns((p) => ({ ...p, [q.id]: e.target.value }))}
+                        placeholder="?"
+                        className="w-24 px-2 py-1 rounded-lg border-2 border-amber-400 bg-white text-center font-black text-sm focus:outline-none"
+                      />
+                    );
+                  }
+                  return (
+                    <span
+                      className="px-3 py-1 rounded-lg font-black text-sm text-white shadow-sm"
+                      style={{ backgroundColor: COLOR_HEX[val], color: val === 'yellow' ? '#422006' : '#FFF' }}
+                    >
+                      {val}
+                    </span>
+                  );
+                };
+                return (
+                  <div key={q.id} className="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200 flex items-center justify-center gap-2 font-black">
+                    <span className="text-slate-500 text-sm mr-1">{idx + 1}.</span>
+                    {renderSlot('left', q.left)}
+                    <span>+</span>
+                    {renderSlot('right', q.right)}
+                    <span>=</span>
+                    {renderSlot('result', q.result)}
+                    {submitted && (ok ? <CheckCircle2 size={18} className="text-emerald-500" /> : <XCircle size={18} className="text-rose-500" />)}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* D. 句子重組 */}
+          <section>
+            <h2 className="text-lg font-black text-sky-700 mb-3">D. 句子重組 Unscramble（每題 3.5 分，共 14 分）</h2>
+            <div className="flex flex-col gap-3">
+              {WRITTEN_UNSCRAMBLE.map((q, idx) => {
+                const chosen = unscrambleAns[q.id] || [];
+                const built = chosen.map((x) => x.text).join(' ').trim();
+                const ok = built === q.answer;
+                return (
+                  <div key={q.id} className="p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 flex flex-col gap-2">
                     <div className="flex items-center justify-between">
-                      <span className="font-black text-sm text-purple-900">第 {idx + 1} 題</span>
+                      <span className="font-black text-sm text-slate-700">第 {idx + 1} 題：點擊單字拼成句子</span>
                       <button
                         type="button"
-                        onClick={() => playAudio(q.audioKey)}
-                        className="px-3 py-1 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs flex items-center gap-1 print:hidden"
+                        disabled={submitted || chosen.length === 0}
+                        onClick={() => popUnscrambleToken(q.id)}
+                        className="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 flex items-center gap-1 disabled:opacity-40 print:hidden"
                       >
-                        <Volume2 size={14} /> 播放
+                        <Delete size={14} /> 退回
                       </button>
                     </div>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {q.options.map((opt) => {
-                        const picked = listenCircleAns[q.id] === opt;
-                        const isAns = opt === q.answer;
-                        let style = 'bg-white border-slate-200 hover:border-purple-400';
-                        if (picked && !submitted) style = 'bg-purple-600 text-white border-purple-700';
-                        if (submitted && isAns && picked) style = 'bg-emerald-500 text-white border-emerald-600';
-                        if (submitted && isAns && !picked) style = 'bg-emerald-100 border-emerald-500 text-emerald-900';
-                        if (submitted && picked && !isAns) style = 'bg-rose-100 border-rose-500 text-rose-900';
-                        return (
-                          <button
-                            key={opt}
-                            type="button"
-                            disabled={submitted}
-                            onClick={() => setListenCircleAns((p) => ({ ...p, [q.id]: opt }))}
-                            className={`py-1.5 rounded-xl border-2 font-black text-xs transition ${style}`}
-                          >
-                            {submitted && picked && isAns ? `✓ ${opt}` : opt}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* B. 聽對話判斷距離與玩具 */}
-            <section>
-              <h2 className="text-lg font-black text-purple-700 mb-3">B. 聽對話判斷距離 Listen and Check（每題 3 分，共 9 分）</h2>
-              <div className="flex flex-col gap-3">
-                {LISTEN_DIST.map((q, idx) => {
-                  const ans = listenDistAns[q.id] || {};
-                  const ok = ans.dist === q.distAns && ans.toy === q.toyAns;
-                  return (
-                    <div key={q.id} className="p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5">
-                        <span className="font-black text-sm">第 {idx + 1} 題</span>
-                        <button
-                          type="button"
-                          onClick={() => playAudio(q.script)}
-                          className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-1 print:hidden"
-                        >
-                          <Volume2 size={14} /> 播放對話
-                        </button>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {[
-                          { v: 'near', label: '👇 近處 (this)' },
-                          { v: 'far', label: '👉 遠處 (that)' }
-                        ].map((d) => (
-                          <button
-                            key={d.v}
-                            type="button"
-                            disabled={submitted}
-                            onClick={() => setListenDistAns((p) => ({ ...p, [q.id]: { ...ans, dist: d.v } }))}
-                            className={`px-3 py-1 rounded-xl border-2 text-xs font-black ${
-                              ans.dist === d.v ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-white border-slate-300'
-                            }`}
-                          >
-                            {d.label}
-                          </button>
-                        ))}
-                        <select
-                          disabled={submitted}
-                          value={ans.toy || ''}
-                          onChange={(e) => setListenDistAns((p) => ({ ...p, [q.id]: { ...ans, toy: e.target.value } }))}
-                          className="px-3 py-1 rounded-xl border-2 border-slate-300 font-black text-xs bg-white"
-                        >
-                          <option value="">選擇玩具...</option>
-                          {TOY_LIST.map((t) => (
-                            <option key={t} value={t}>{t}</option>
-                          ))}
-                        </select>
-                        {submitted && (ok ? <CheckCircle2 size={18} className="text-emerald-500" /> : <XCircle size={18} className="text-rose-500" />)}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* C. 聽力綜合配對 */}
-            <section>
-              <h2 className="text-lg font-black text-purple-700 mb-3">C. 聽力綜合配對 Listen and Match（每題 3 分，共 9 分）</h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {LISTEN_COMBO.map((q, idx) => {
-                  const ans = listenComboAns[q.id] || {};
-                  const ok = ans.color === q.colorAns && ans.toy === q.toyAns;
-                  return (
-                    <div key={q.id} className="p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 flex flex-col items-center gap-2.5">
-                      <div className="w-full flex items-center justify-between">
-                        <span className="font-black text-sm">第 {idx + 1} 題</span>
-                        <button
-                          type="button"
-                          onClick={() => playAudio(q.script)}
-                          className="px-3 py-1 rounded-xl bg-pink-500 hover:bg-pink-600 text-white font-bold text-xs flex items-center gap-1 print:hidden"
-                        >
-                          <Volume2 size={14} /> 播放
-                        </button>
-                      </div>
-                      <div className="w-20 h-20 rounded-2xl bg-white border-2 border-slate-200 flex items-center justify-center">
-                        {ans.toy ? (
-                          <ToySVG toyId={ans.toy} hexColor={COLOR_HEX[ans.color] || '#94A3B8'} className="w-16 h-16" />
-                        ) : (
-                          <span className="text-slate-300 text-xs font-bold">預覽</span>
-                        )}
-                      </div>
-                      <div className="flex gap-1.5 w-full">
-                        <select
-                          disabled={submitted}
-                          value={ans.color || ''}
-                          onChange={(e) => setListenComboAns((p) => ({ ...p, [q.id]: { ...ans, color: e.target.value } }))}
-                          className="flex-1 px-2 py-1 rounded-xl border-2 border-slate-300 font-black text-xs bg-white"
-                        >
-                          <option value="">顏色</option>
-                          {Object.keys(COLOR_HEX).map((c) => (
-                            <option key={c} value={c}>{c}</option>
-                          ))}
-                        </select>
-                        <select
-                          disabled={submitted}
-                          value={ans.toy || ''}
-                          onChange={(e) => setListenComboAns((p) => ({ ...p, [q.id]: { ...ans, toy: e.target.value } }))}
-                          className="flex-1 px-2 py-1 rounded-xl border-2 border-slate-300 font-black text-xs bg-white"
-                        >
-                          <option value="">玩具</option>
-                          {TOY_LIST.map((t) => (
-                            <option key={t} value={t}>{t}</option>
-                          ))}
-                        </select>
-                      </div>
+                    <div className="min-h-[42px] px-3 py-2 rounded-xl bg-white border-2 border-dashed border-sky-300 flex flex-wrap items-center gap-1.5 font-black text-sky-900">
+                      {chosen.length === 0 ? (
+                        <span className="text-slate-300 text-sm">請依序點擊下方單字卡...</span>
+                      ) : (
+                        chosen.map((item) => (
+                          <span key={item.key} className="px-2.5 py-0.5 rounded-lg bg-sky-100 border border-sky-300 text-sm">
+                            {item.text}
+                          </span>
+                        ))
+                      )}
                       {submitted && (
-                        <div className="text-xs font-bold">
-                          {ok ? <span className="text-emerald-600">✅ 答對！</span> : <span className="text-rose-600">答案：{q.colorAns} {q.toyAns}</span>}
-                        </div>
+                        <span className="ml-auto">
+                          {ok ? <CheckCircle2 size={18} className="text-emerald-500" /> : <XCircle size={18} className="text-rose-500" />}
+                        </span>
                       )}
                     </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* D. Phonics 聽力識別加分 */}
-            <section className="pt-4 border-t-2 border-dashed border-amber-300">
-              <h2 className="text-lg font-black text-amber-700 mb-3">
-                ⭐ D. 【加分題】Phonics 聽力識別（每題 +1 分，共 +19 分）
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {PHONICS_BONUS_WORDS.map((q, idx) => (
-                  <div key={q.id} className="p-3 rounded-2xl bg-amber-50/70 border-2 border-amber-200 flex flex-col gap-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-black text-sm text-amber-950">第 {idx + 1} 題</span>
-                      <button
-                        type="button"
-                        onClick={() => playAudio(q.word)}
-                        className="px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center gap-1 print:hidden"
-                      >
-                        <Volume2 size={14} /> 播放
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {q.options.map((opt) => {
-                        const picked = bonusListenAns[q.id] === opt;
-                        const isAns = opt === q.word;
-                        let style = 'bg-white border-slate-200 hover:border-amber-400';
-                        if (picked && !submitted) style = 'bg-amber-500 text-white border-amber-600';
-                        if (submitted && isAns && picked) style = 'bg-emerald-500 text-white border-emerald-600';
-                        if (submitted && isAns && !picked) style = 'bg-emerald-100 border-emerald-500 text-emerald-900';
-                        if (submitted && picked && !isAns) style = 'bg-rose-100 border-rose-500 text-rose-900';
+                    <div className="flex flex-wrap gap-2">
+                      {q.pool.map((tok, tIdx) => {
+                        const key = `${tIdx}-${tok}`;
+                        const used = chosen.some((x) => x.key === key);
                         return (
                           <button
-                            key={opt}
+                            key={key}
                             type="button"
                             disabled={submitted}
-                            onClick={() => setBonusListenAns((p) => ({ ...p, [q.id]: opt }))}
-                            className={`py-1 rounded-xl border-2 font-black text-xs transition ${style}`}
+                            onClick={() => toggleUnscrambleToken(q.id, tok, tIdx)}
+                            className={`px-3 py-1 rounded-xl border-2 font-black text-sm transition ${
+                              used ? 'bg-slate-200 text-slate-400 border-slate-200' : 'bg-amber-300 hover:bg-amber-400 border-amber-500 text-amber-950'
+                            }`}
                           >
-                            {submitted && picked && isAns ? `✓ ${opt}` : opt}
+                            {tok}
                           </button>
                         );
                       })}
                     </div>
+                    {submitted && !ok && <p className="text-xs font-bold text-emerald-700">正確答案：{q.answer}</p>}
                   </div>
-                ))}
-              </div>
-            </section>
-
-            <div className="flex justify-end print:hidden">
-              <button
-                type="button"
-                onClick={() => setSection('speaking')}
-                className="px-6 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-black text-sm flex items-center gap-1.5 shadow"
-              >
-                前往第三部分：口試 <ChevronRight size={18} />
-              </button>
+                );
+              })}
             </div>
+          </section>
+
+          {/* E. 筆試加分：Phonics 單字識別 (3×5) */}
+          <section className="pt-4 border-t-2 border-dashed border-amber-300">
+            <h2 className="text-lg font-black text-amber-700 mb-3">
+              ⭐ E. 【加分題】Phonics 單字識別（每題 +1 分，共 +15 分）
+            </h2>
+            <div className="grid grid-cols-3 gap-3">
+              {PHONICS_BONUS_WORDS.map((q, idx) => (
+                <div key={q.id} className="p-3 rounded-2xl bg-amber-50/70 border-2 border-amber-200 flex flex-col gap-2">
+                  <span className="font-black text-sm text-amber-950">
+                    {idx + 1}. {q.emoji} {q.zh}
+                  </span>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {q.options.map((opt) => {
+                      const picked = bonusWrittenAns[q.id] === opt;
+                      const isAns = opt === q.word;
+                      let style = 'bg-white border-slate-200 hover:border-amber-400';
+                      if (picked && !submitted) style = 'bg-amber-500 text-white border-amber-600';
+                      if (submitted && isAns && picked) style = 'bg-emerald-500 text-white border-emerald-600';
+                      if (submitted && isAns && !picked) style = 'bg-emerald-100 border-emerald-500 text-emerald-900';
+                      if (submitted && picked && !isAns) style = 'bg-rose-100 border-rose-500 text-rose-900';
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          disabled={submitted}
+                          onClick={() => setBonusWrittenAns((p) => ({ ...p, [q.id]: opt }))}
+                          className={`py-1 rounded-xl border-2 font-black text-xs transition ${style}`}
+                        >
+                          {submitted && picked && isAns ? `✓ ${opt}` : opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <div className="flex justify-end print:hidden">
+            <button
+              type="button"
+              onClick={() => setSection('listening')}
+              className="px-6 py-2.5 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-black text-sm flex items-center gap-1.5 shadow"
+            >
+              前往第二部分：聽力 <ChevronRight size={18} />
+            </button>
           </div>
-        )}
+        </div>
+
+        {/* ========================================== */}
+        {/* 第二部分：聽力 (30 分 + 加分 15 分) */}
+        {/* ========================================== */}
+        <div className={`${section === 'listening' ? 'flex' : 'hidden print:flex'} bg-white rounded-3xl p-4 sm:p-6 shadow-md border-2 border-purple-100 flex-col gap-6`}>
+          <h2 className="hidden print:block text-xl font-black text-purple-800 border-b-2 border-purple-200 pb-1">
+            第二部分：聽力 (30 分 + 加分 {scores.bonusListening}/15)
+          </h2>
+          {/* A. 聽音辨字 */}
+          <section>
+            <h2 className="text-lg font-black text-purple-700 mb-3">A. 聽音辨字 Listen and Circle（每題 2 分，共 12 分）</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {LISTEN_CIRCLE.map((q, idx) => (
+                <div key={q.id} className="p-3 rounded-2xl bg-purple-50/70 border-2 border-purple-200 flex flex-col gap-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-black text-sm text-purple-900">第 {idx + 1} 題</span>
+                    <button
+                      type="button"
+                      onClick={() => playAudio(q.audioKey)}
+                      className="px-3 py-1 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs flex items-center gap-1 print:hidden"
+                    >
+                      <Volume2 size={14} /> 播放
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {q.options.map((opt) => {
+                      const picked = listenCircleAns[q.id] === opt;
+                      const isAns = opt === q.answer;
+                      let style = 'bg-white border-slate-200 hover:border-purple-400';
+                      if (picked && !submitted) style = 'bg-purple-600 text-white border-purple-700';
+                      if (submitted && isAns && picked) style = 'bg-emerald-500 text-white border-emerald-600';
+                      if (submitted && isAns && !picked) style = 'bg-emerald-100 border-emerald-500 text-emerald-900';
+                      if (submitted && picked && !isAns) style = 'bg-rose-100 border-rose-500 text-rose-900';
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          disabled={submitted}
+                          onClick={() => setListenCircleAns((p) => ({ ...p, [q.id]: opt }))}
+                          className={`py-1.5 rounded-xl border-2 font-black text-xs transition ${style}`}
+                        >
+                          {submitted && picked && isAns ? `✓ ${opt}` : opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* B. 聽對話判斷距離與玩具 */}
+          <section>
+            <h2 className="text-lg font-black text-purple-700 mb-3">B. 聽對話判斷距離 Listen and Check（每題 3 分，共 9 分）</h2>
+            <div className="flex flex-col gap-3">
+              {LISTEN_DIST.map((q, idx) => {
+                const ans = listenDistAns[q.id] || {};
+                const ok = ans.dist === q.distAns && ans.toy === q.toyAns;
+                return (
+                  <div key={q.id} className="p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <span className="font-black text-sm">第 {idx + 1} 題</span>
+                      <button
+                        type="button"
+                        onClick={() => playAudio(q.script)}
+                        className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-1 print:hidden"
+                      >
+                        <Volume2 size={14} /> 播放對話
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {[
+                        { v: 'near', label: '👇 近處 (this)' },
+                        { v: 'far', label: '👉 遠處 (that)' }
+                      ].map((d) => (
+                        <button
+                          key={d.v}
+                          type="button"
+                          disabled={submitted}
+                          onClick={() => setListenDistAns((p) => ({ ...p, [q.id]: { ...ans, dist: d.v } }))}
+                          className={`px-3 py-1 rounded-xl border-2 text-xs font-black ${
+                            ans.dist === d.v ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-white border-slate-300'
+                          }`}
+                        >
+                          {d.label}
+                        </button>
+                      ))}
+                      <select
+                        disabled={submitted}
+                        value={ans.toy || ''}
+                        onChange={(e) => setListenDistAns((p) => ({ ...p, [q.id]: { ...ans, toy: e.target.value } }))}
+                        className="px-3 py-1 rounded-xl border-2 border-slate-300 font-black text-xs bg-white"
+                      >
+                        <option value="">選擇玩具...</option>
+                        {TOY_LIST.map((t) => (
+                          <option key={t} value={t}>{t}</option>
+                        ))}
+                      </select>
+                      {submitted && (ok ? <CheckCircle2 size={18} className="text-emerald-500" /> : <XCircle size={18} className="text-rose-500" />)}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* C. 聽力綜合配對 */}
+          <section>
+            <h2 className="text-lg font-black text-purple-700 mb-3">C. 聽力綜合配對 Listen and Match（每題 3 分，共 9 分）</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {LISTEN_COMBO.map((q, idx) => {
+                const ans = listenComboAns[q.id] || {};
+                const ok = ans.color === q.colorAns && ans.toy === q.toyAns;
+                return (
+                  <div key={q.id} className="p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 flex flex-col items-center gap-2.5">
+                    <div className="w-full flex items-center justify-between">
+                      <span className="font-black text-sm">第 {idx + 1} 題</span>
+                      <button
+                        type="button"
+                        onClick={() => playAudio(q.script)}
+                        className="px-3 py-1 rounded-xl bg-pink-500 hover:bg-pink-600 text-white font-bold text-xs flex items-center gap-1 print:hidden"
+                      >
+                        <Volume2 size={14} /> 播放
+                      </button>
+                    </div>
+                    <div className="w-20 h-20 rounded-2xl bg-white border-2 border-slate-200 flex items-center justify-center">
+                      {ans.toy ? (
+                        <ToySVG toyId={ans.toy} hexColor={COLOR_HEX[ans.color] || '#94A3B8'} className="w-16 h-16" />
+                      ) : (
+                        <span className="text-slate-300 text-xs font-bold">預覽</span>
+                      )}
+                    </div>
+                    <div className="flex gap-1.5 w-full">
+                      <select
+                        disabled={submitted}
+                        value={ans.color || ''}
+                        onChange={(e) => setListenComboAns((p) => ({ ...p, [q.id]: { ...ans, color: e.target.value } }))}
+                        className="flex-1 px-2 py-1 rounded-xl border-2 border-slate-300 font-black text-xs bg-white"
+                      >
+                        <option value="">顏色</option>
+                        {Object.keys(COLOR_HEX).map((c) => (
+                          <option key={c} value={c}>{c}</option>
+                        ))}
+                      </select>
+                      <select
+                        disabled={submitted}
+                        value={ans.toy || ''}
+                        onChange={(e) => setListenComboAns((p) => ({ ...p, [q.id]: { ...ans, toy: e.target.value } }))}
+                        className="flex-1 px-2 py-1 rounded-xl border-2 border-slate-300 font-black text-xs bg-white"
+                      >
+                        <option value="">玩具</option>
+                        {TOY_LIST.map((t) => (
+                          <option key={t} value={t}>{t}</option>
+                        ))}
+                      </select>
+                    </div>
+                    {submitted && (
+                      <div className="text-xs font-bold">
+                        {ok ? <span className="text-emerald-600">✅ 答對！</span> : <span className="text-rose-600">答案：{q.colorAns} {q.toyAns}</span>}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* D. 聽力識別加分 (3×5) */}
+          <section className="pt-4 border-t-2 border-dashed border-amber-300">
+            <h2 className="text-lg font-black text-amber-700 mb-3">
+              ⭐ D. 【加分題】聽力識別（每題 +1 分，共 +15 分）
+            </h2>
+            <div className="grid grid-cols-3 gap-3">
+              {PHONICS_BONUS_WORDS.map((q, idx) => (
+                <div key={q.id} className="p-3 rounded-2xl bg-amber-50/70 border-2 border-amber-200 flex flex-col gap-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-black text-sm text-amber-950">第 {idx + 1} 題</span>
+                    <button
+                      type="button"
+                      onClick={() => playAudio(q.word)}
+                      className="px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center gap-1 print:hidden"
+                    >
+                      <Volume2 size={14} /> 播放
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {q.options.map((opt) => {
+                      const picked = bonusListenAns[q.id] === opt;
+                      const isAns = opt === q.word;
+                      let style = 'bg-white border-slate-200 hover:border-amber-400';
+                      if (picked && !submitted) style = 'bg-amber-500 text-white border-amber-600';
+                      if (submitted && isAns && picked) style = 'bg-emerald-500 text-white border-emerald-600';
+                      if (submitted && isAns && !picked) style = 'bg-emerald-100 border-emerald-500 text-emerald-900';
+                      if (submitted && picked && !isAns) style = 'bg-rose-100 border-rose-500 text-rose-900';
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          disabled={submitted}
+                          onClick={() => setBonusListenAns((p) => ({ ...p, [q.id]: opt }))}
+                          className={`py-1 rounded-xl border-2 font-black text-xs transition ${style}`}
+                        >
+                          {submitted && picked && isAns ? `✓ ${opt}` : opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <div className="flex justify-end print:hidden">
+            <button
+              type="button"
+              onClick={() => setSection('speaking')}
+              className="px-6 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-black text-sm flex items-center gap-1.5 shadow"
+            >
+              前往第三部分：口試 <ChevronRight size={18} />
+            </button>
+          </div>
+        </div>
 
         {/* ========================================== */}
         {/* 第三部分：口試 (20 分) */}
         {/* ========================================== */}
-        {section === 'speaking' && (
-          <div className="bg-white rounded-3xl p-4 sm:p-6 shadow-md border-2 border-rose-100 flex flex-col gap-6">
-            {/* Task 1 */}
-            <section>
-              <h2 className="text-lg font-black text-rose-600 mb-2">Task 1：單字發音快問快答（每字 1 分，共 6 分）</h2>
-              <p className="text-xs font-bold text-slate-500 mb-3">學生大聲念出單字，可點麥克風自動檢測，或由老師直接點擊卡片打勾給分。</p>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
-                {TOY_LIST.map((word) => {
-                  const passed = !!speakTask1[word];
-                  return (
-                    <div
-                      key={word}
-                      className={`p-2.5 rounded-2xl border-2 flex flex-col items-center gap-1.5 ${
-                        passed ? 'bg-emerald-50 border-emerald-400' : 'bg-slate-50 border-slate-200'
-                      }`}
-                    >
-                      <ToySVG toyId={word} hexColor="#38BDF8" className="w-14 h-14" />
-                      <span className="font-black text-sm">{word}</span>
-                      <div className="flex gap-1 print:hidden">
-                        <button
-                          type="button"
-                          onClick={() => checkPronunciation(word)}
-                          className={`p-1.5 rounded-lg text-white ${recordingWord === word ? 'bg-amber-500 animate-pulse' : 'bg-rose-500 hover:bg-rose-600'}`}
-                          title="麥克風辨識"
-                        >
-                          <Mic size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setSpeakTask1((p) => ({ ...p, [word]: !p[word] }))}
-                          className={`px-2 py-1 rounded-lg text-xs font-black ${passed ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-700'}`}
-                        >
-                          {passed ? '✓' : '給分'}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Task 2 */}
-            <section>
-              <h2 className="text-lg font-black text-rose-600 mb-3">Task 2：遠近指示對話 Near or Far Q&amp;A（每題 4 分，共 8 分）</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {[
-                  { key: 'q1', dist: '👇 近處 Near', q: "What's this?", a: "It's a doll.", toy: 'doll', hex: '#F472B6' },
-                  { key: 'q2', dist: '👉 遠處 Far', q: "What's that?", a: "It's a kite.", toy: 'kite', hex: '#FACC15' }
-                ].map((item) => (
-                  <div key={item.key} className="p-3.5 rounded-2xl bg-rose-50/60 border-2 border-rose-200 flex items-center gap-3">
-                    <ToySVG toyId={item.toy} hexColor={item.hex} className="w-16 h-16 shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs font-black text-rose-700">{item.dist}</div>
-                      <div className="font-black text-sm">師：{item.q}</div>
-                      <div className="text-xs font-bold text-slate-500 mb-2">參考答：{item.a}</div>
-                      <div className="flex gap-1">
-                        {[0, 2, 4].map((pts) => (
-                          <button
-                            key={pts}
-                            type="button"
-                            onClick={() => setSpeakTask2((p) => ({ ...p, [item.key]: pts }))}
-                            className={`px-2.5 py-1 rounded-lg text-xs font-black border ${
-                              speakTask2[item.key] === pts ? 'bg-rose-500 text-white border-rose-600' : 'bg-white border-slate-300'
-                            }`}
-                          >
-                            {pts} 分
-                          </button>
-                        ))}
-                      </div>
+        <div className={`${section === 'speaking' ? 'flex' : 'hidden print:flex'} bg-white rounded-3xl p-4 sm:p-6 shadow-md border-2 border-rose-100 flex-col gap-6`}>
+          <h2 className="hidden print:block text-xl font-black text-rose-800 border-b-2 border-rose-200 pb-1">
+            第三部分：口試 (20 分)
+          </h2>
+          {/* Task 1 */}
+          <section>
+            <h2 className="text-lg font-black text-rose-600 mb-2">Task 1：單字發音快問快答（每字 1 分，共 6 分）</h2>
+            <p className="text-xs font-bold text-slate-500 mb-3">學生大聲念出單字，可點麥克風自動檢測，或由老師直接點擊卡片打勾給分。</p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+              {TOY_LIST.map((word) => {
+                const passed = !!speakTask1[word];
+                return (
+                  <div
+                    key={word}
+                    className={`p-2.5 rounded-2xl border-2 flex flex-col items-center gap-1.5 ${
+                      passed ? 'bg-emerald-50 border-emerald-400' : 'bg-slate-50 border-slate-200'
+                    }`}
+                  >
+                    <ToySVG toyId={word} hexColor="#38BDF8" className="w-14 h-14" />
+                    <span className="font-black text-sm">{word}</span>
+                    <span className="hidden print:inline text-xs font-black text-slate-600">
+                      {passed ? '✓ 1 分' : '0 分'}
+                    </span>
+                    <div className="flex gap-1 print:hidden">
+                      <button
+                        type="button"
+                        onClick={() => checkPronunciation(word)}
+                        className={`p-1.5 rounded-lg text-white ${recordingWord === word ? 'bg-amber-500 animate-pulse' : 'bg-rose-500 hover:bg-rose-600'}`}
+                        title="麥克風辨識"
+                      >
+                        <Mic size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSpeakTask1((p) => ({ ...p, [word]: !p[word] }))}
+                        className={`px-2 py-1 rounded-lg text-xs font-black ${passed ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-700'}`}
+                      >
+                        {passed ? '✓' : '給分'}
+                      </button>
                     </div>
                   </div>
-                ))}
-              </div>
-            </section>
+                );
+              })}
+            </div>
+          </section>
 
-            {/* Task 3 */}
-            <section>
-              <h2 className="text-lg font-black text-rose-600 mb-3">Task 3：玩具店顏色問答 Toy Shop Q&amp;A（每題 3 分，共 6 分）</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {[
-                  { key: 'q1', q: 'What color is it?', a: "It's red.", toy: 'car', hex: '#EF4444' },
-                  { key: 'q2', q: 'What is it?', a: "It's a green robot.", toy: 'robot', hex: '#22C55E' }
-                ].map((item) => (
-                  <div key={item.key} className="p-3.5 rounded-2xl bg-sky-50/70 border-2 border-sky-200 flex items-center gap-3">
-                    <ToySVG toyId={item.toy} hexColor={item.hex} className="w-16 h-16 shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <div className="font-black text-sm">師：{item.q}</div>
-                      <div className="text-xs font-bold text-slate-500 mb-2">參考答：{item.a}</div>
-                      <div className="flex gap-1">
-                        {[0, 1, 2, 3].map((pts) => (
-                          <button
-                            key={pts}
-                            type="button"
-                            onClick={() => setSpeakTask3((p) => ({ ...p, [item.key]: pts }))}
-                            className={`px-2.5 py-1 rounded-lg text-xs font-black border ${
-                              speakTask3[item.key] === pts ? 'bg-sky-600 text-white border-sky-700' : 'bg-white border-slate-300'
-                            }`}
-                          >
-                            {pts} 分
-                          </button>
-                        ))}
-                      </div>
+          {/* Task 2 */}
+          <section>
+            <h2 className="text-lg font-black text-rose-600 mb-3">Task 2：遠近指示對話 Near or Far Q&amp;A（每題 4 分，共 8 分）</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {[
+                { key: 'q1', dist: '👇 近處 Near', q: "What's this?", a: "It's a doll.", toy: 'doll', hex: '#F472B6' },
+                { key: 'q2', dist: '👉 遠處 Far', q: "What's that?", a: "It's a kite.", toy: 'kite', hex: '#FACC15' }
+              ].map((item) => (
+                <div key={item.key} className="p-3.5 rounded-2xl bg-rose-50/60 border-2 border-rose-200 flex items-center gap-3">
+                  <ToySVG toyId={item.toy} hexColor={item.hex} className="w-16 h-16 shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs font-black text-rose-700">{item.dist}</div>
+                    <div className="font-black text-sm">師：{item.q}</div>
+                    <div className="text-xs font-bold text-slate-500 mb-2">參考答：{item.a}</div>
+                    <div className="flex gap-1">
+                      {[0, 2, 4].map((pts) => (
+                        <button
+                          key={pts}
+                          type="button"
+                          onClick={() => setSpeakTask2((p) => ({ ...p, [item.key]: pts }))}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-black border ${
+                            speakTask2[item.key] === pts ? 'bg-rose-500 text-white border-rose-600' : 'bg-white border-slate-300'
+                          }`}
+                        >
+                          {pts} 分
+                        </button>
+                      ))}
                     </div>
                   </div>
-                ))}
-              </div>
-            </section>
-          </div>
-        )}
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Task 3 */}
+          <section>
+            <h2 className="text-lg font-black text-rose-600 mb-3">Task 3：玩具店顏色問答 Toy Shop Q&amp;A（每題 3 分，共 6 分）</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {[
+                { key: 'q1', q: 'What color is it?', a: "It's red.", toy: 'car', hex: '#EF4444' },
+                { key: 'q2', q: 'What is it?', a: "It's a green robot.", toy: 'robot', hex: '#22C55E' }
+              ].map((item) => (
+                <div key={item.key} className="p-3.5 rounded-2xl bg-sky-50/70 border-2 border-sky-200 flex items-center gap-3">
+                  <ToySVG toyId={item.toy} hexColor={item.hex} className="w-16 h-16 shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <div className="font-black text-sm">師：{item.q}</div>
+                    <div className="text-xs font-bold text-slate-500 mb-2">參考答：{item.a}</div>
+                    <div className="flex gap-1">
+                      {[0, 1, 2, 3].map((pts) => (
+                        <button
+                          key={pts}
+                          type="button"
+                          onClick={() => setSpeakTask3((p) => ({ ...p, [item.key]: pts }))}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-black border ${
+                            speakTask3[item.key] === pts ? 'bg-sky-600 text-white border-sky-700' : 'bg-white border-slate-300'
+                          }`}
+                        >
+                          {pts} 分
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
 
         {/* 底部操作列與交卷成績單 */}
         <footer className="bg-white/95 rounded-3xl p-4 shadow-md border-2 border-white flex flex-wrap items-center justify-between gap-3">
@@ -1091,7 +1096,7 @@ export default function ToyColorExam() {
             <span className="text-purple-700">聽力：{submitted ? `${scores.listening}/30` : '--/30'}</span>
             <span className="text-rose-700">口試：{scores.speaking}/20</span>
             <span className="text-amber-600">
-              加分：{submitted ? `+${scores.bonusTotal}/38` : '--/38'}
+              加分：{submitted ? `+${scores.bonusTotal}/30` : '--/30'}
             </span>
           </div>
 
