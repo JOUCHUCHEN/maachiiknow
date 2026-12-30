@@ -325,6 +325,22 @@ export default function ToyExplorer() {
       window.speechSynthesis.cancel();
     }
 
+    const playRemaining = (remainingText) => {
+      if (!remainingText) return;
+      if (/^It's a ball\.?$/i.test(remainingText)) {
+        try {
+          const ballAudio = new Audio("1304-it's a ball.mp3");
+          ballAudio.playbackRate = customRate;
+          voiceAudioRef.current = ballAudio;
+          ballAudio.play().catch(() => {
+            speakUtteranceOnly(remainingText, customRate);
+          });
+          return;
+        } catch (e) {}
+      }
+      speakUtteranceOnly(remainingText, customRate);
+    };
+
     const mp3Match = text.match(/What's (this|that)\?/i);
     if (mp3Match) {
       const pronoun = mp3Match[1].toLowerCase();
@@ -339,12 +355,24 @@ export default function ToyExplorer() {
         if (remainingText) {
           audio.onended = () => {
             if (voiceAudioRef.current === audio) {
-              speakUtteranceOnly(remainingText, customRate);
+              playRemaining(remainingText);
             }
           };
         }
 
         audio.play().catch(() => {
+          speakUtteranceOnly(text, customRate);
+        });
+        return;
+      } catch (e) {}
+    }
+
+    if (/^It's a ball\.?$/i.test(text.trim())) {
+      try {
+        const ballAudio = new Audio("1304-it's a ball.mp3");
+        ballAudio.playbackRate = customRate;
+        voiceAudioRef.current = ballAudio;
+        ballAudio.play().catch(() => {
           speakUtteranceOnly(text, customRate);
         });
         return;
@@ -471,7 +499,7 @@ export default function ToyExplorer() {
         text: `🎉 答對了！What's ${opt.pronoun}? It's ${opt.article} ${opt.toyWord}. (+1 ⭐)`,
         style: 'bg-emerald-100 text-emerald-800 border-emerald-300 animate-bounce-in',
       });
-      speakEnglish(`Great job! What's ${opt.pronoun}? It's ${opt.article} ${opt.toyWord}.`);
+      speakEnglish(`What's ${opt.pronoun}? It's ${opt.article} ${opt.toyWord}.`);
 
       timerRef.current = setTimeout(() => {
         if (quizQuestionIndex >= 10) {
