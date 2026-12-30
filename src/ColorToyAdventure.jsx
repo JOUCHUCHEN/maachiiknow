@@ -948,31 +948,36 @@ export default function ColorToyAdventure() {
   const evaluateLvl4Selection = (pickedColor, pickedToy) => {
     if (!pickedColor || !pickedToy) return;
     if (pickedColor === currentLvl4Q.color.id && pickedToy === currentLvl4Q.toy.id) {
-      playSound('success');
       setLvl4Solved(true);
       setLvl4Feedback('correct');
-      triggerCorrectPopup(
-        currentLvl4Q.color,
-        currentLvl4Q.color.name,
-        `It's a ${pickedColor} ${pickedToy}!`,
-        1050
-      );
-      addStar(4, 7);
+      const answerSentence = `It's a ${pickedColor} ${pickedToy}!`;
 
       setTimeout(() => {
-        if (lvl4Index + 1 >= lvl4Questions.length) {
-          markLevelComplete(4);
-          setLvl4Feedback('finished');
-        } else {
-          const nextIdx = lvl4Index + 1;
-          setLvl4Index(nextIdx);
-          setLvl4ChosenColor(null);
-          setLvl4ChosenToy(null);
-          setLvl4Solved(false);
-          setLvl4Feedback(null);
-          speak('What is it?');
-        }
-      }, 1100);
+        playSound('success');
+        triggerCorrectPopup(
+          currentLvl4Q.color,
+          currentLvl4Q.color.name,
+          answerSentence,
+          1700
+        );
+        addStar(4, 7);
+        speak(answerSentence);
+
+        setTimeout(() => {
+          if (lvl4Index + 1 >= lvl4Questions.length) {
+            markLevelComplete(4);
+            setLvl4Feedback('finished');
+          } else {
+            const nextIdx = lvl4Index + 1;
+            setLvl4Index(nextIdx);
+            setLvl4ChosenColor(null);
+            setLvl4ChosenToy(null);
+            setLvl4Solved(false);
+            setLvl4Feedback(null);
+            speak('What is it?');
+          }
+        }, 1800);
+      }, 500);
     } else {
       playSound('error');
       setLvl4Feedback('wrong');
