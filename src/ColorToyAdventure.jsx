@@ -8,7 +8,7 @@ const COLORS = [
   { id: 'green', name: 'green', audioFile: '/1304-green.mp3', hex: '#22C55E', bg: 'bg-green-500', border: 'border-green-600', text: 'text-white', lightBg: 'bg-green-50' },
   { id: 'blue', name: 'blue', audioFile: '/1304-blue.mp3', hex: '#3B82F6', bg: 'bg-blue-500', border: 'border-blue-600', text: 'text-white', lightBg: 'bg-blue-50' },
   { id: 'purple', name: 'purple', audioFile: '/1304-purple.mp3', hex: '#A855F7', bg: 'bg-purple-500', border: 'border-purple-600', text: 'text-white', lightBg: 'bg-purple-50' },
-  { id: 'orange', name: 'orange', audioFile: '/178-orange.mp3', hex: '#F97316', bg: 'bg-orange-500', border: 'border-orange-600', text: 'text-white', lightBg: 'bg-orange-50' },
+  { id: 'orange', name: 'orange', audioFile: '/149-orange.mp3', hex: '#F97316', bg: 'bg-orange-500', border: 'border-orange-600', text: 'text-white', lightBg: 'bg-orange-50' },
 ];
 
 const MIX_RECIPES = [
@@ -18,12 +18,12 @@ const MIX_RECIPES = [
 ];
 
 const TOYS = [
-  { id: 'yo-yo', name: 'yo-yo' },
-  { id: 'ball', name: 'ball' },
-  { id: 'doll', name: 'doll' },
-  { id: 'car', name: 'car' },
-  { id: 'kite', name: 'kite' },
-  { id: 'robot', name: 'robot' },
+  { id: 'yo-yo', name: 'yo-yo', audioFile: '/1304-yo-yo.mp3' },
+  { id: 'ball', name: 'ball', audioFile: '/1304-ball.mp3' },
+  { id: 'doll', name: 'doll', audioFile: '/1304-doll.mp3' },
+  { id: 'car', name: 'car', audioFile: '/1304-car.mp3' },
+  { id: 'kite', name: 'kite', audioFile: '/1304-kite.mp3' },
+  { id: 'robot', name: 'robot', audioFile: '/1304-robot.mp3' },
 ];
 
 function shuffleArray(arr) {
@@ -348,7 +348,7 @@ export default function ColorToyAdventure() {
     window.speechSynthesis.speak(utterance);
   }, []);
 
-  // Speak helper: plays MP3 when text matches a color name or "What color is it?", otherwise uses TTS
+  // Speak helper: plays MP3 when text matches a color name, toy name, or "What color is it?", otherwise uses TTS
   const speak = useCallback(
     (text) => {
       const normalized = String(text || '').trim().toLowerCase();
@@ -378,8 +378,10 @@ export default function ColorToyAdventure() {
       }
 
       const matchedColor = COLORS.find((c) => c.id === normalized || c.name.toLowerCase() === normalized);
+      const matchedToy = TOYS.find((t) => t.id === normalized || t.name.toLowerCase() === normalized);
+      const targetAudioFile = (matchedColor && matchedColor.audioFile) || (matchedToy && matchedToy.audioFile);
 
-      if (matchedColor && matchedColor.audioFile) {
+      if (targetAudioFile) {
         if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
           window.speechSynthesis.cancel();
         }
@@ -388,7 +390,7 @@ export default function ColorToyAdventure() {
             colorAudioRef.current.pause();
             colorAudioRef.current.currentTime = 0;
           }
-          const audio = new Audio(matchedColor.audioFile);
+          const audio = new Audio(targetAudioFile);
           colorAudioRef.current = audio;
           const playPromise = audio.play();
           if (playPromise !== undefined) {
