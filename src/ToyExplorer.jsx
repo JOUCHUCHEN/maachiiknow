@@ -325,20 +325,20 @@ export default function ToyExplorer() {
       window.speechSynthesis.cancel();
     }
 
-    const playRemaining = (remainingText) => {
-      if (!remainingText) return;
-      if (/^It's a ball\.?$/i.test(remainingText)) {
+    const playAnswer = (ansText) => {
+      if (!ansText) return;
+      if (/^It's a ball\.?$/i.test(ansText.trim())) {
         try {
           const ballAudio = new Audio("1304-it's a ball.mp3");
           ballAudio.playbackRate = customRate;
           voiceAudioRef.current = ballAudio;
           ballAudio.play().catch(() => {
-            speakUtteranceOnly(remainingText, customRate);
+            speakUtteranceOnly(ansText, customRate);
           });
           return;
         } catch (e) {}
       }
-      speakUtteranceOnly(remainingText, customRate);
+      speakUtteranceOnly(ansText, customRate);
     };
 
     const mp3Match = text.match(/What's (this|that)\?/i);
@@ -355,7 +355,7 @@ export default function ToyExplorer() {
         if (remainingText) {
           audio.onended = () => {
             if (voiceAudioRef.current === audio) {
-              playRemaining(remainingText);
+              playAnswer(remainingText);
             }
           };
         }
@@ -368,15 +368,8 @@ export default function ToyExplorer() {
     }
 
     if (/^It's a ball\.?$/i.test(text.trim())) {
-      try {
-        const ballAudio = new Audio("1304-it's a ball.mp3");
-        ballAudio.playbackRate = customRate;
-        voiceAudioRef.current = ballAudio;
-        ballAudio.play().catch(() => {
-          speakUtteranceOnly(text, customRate);
-        });
-        return;
-      } catch (e) {}
+      playAnswer(text);
+      return;
     }
 
     speakUtteranceOnly(text, customRate);
